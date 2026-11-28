@@ -1,0 +1,12 @@
+{
+  "name": "AI Room",
+  "short_name": "AI Room",
+  "description": "Phòng chat riêng tư cho bạn bè và AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b15",
+  "theme_color": "#7c5cff",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
