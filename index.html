@@ -936,7 +936,7 @@ async function renderPop(){
     on('zsToggleBtn',()=>{zsCfg.url=$('zsUrlIn').value.trim()||'ws://127.0.0.1:17613';saveZs();toggleZeroScript()});
   }else if(popKind==='share'){
     const link=hub+'/#room='+room;
-    el.innerHTML=`<h3>Chia sẻ &amp; Phòng</h3><p class="sub">Gửi mã hoặc mời trực tiếp bạn bè (bạn được mời sẽ bỏ qua mật khẩu phòng).</p>
+    el.innerHTML=`<h3>Chia sẻ &amp; Phòng</h3><p class="sub">Gửi mã hoặc mời bạn bè (chỉ chủ phòng mời mới bỏ qua mật khẩu phòng).</p>
       <div class="big">${esc(room)}</div>
       <div class="row"><button class="btn sm grow" data-act="copyText" data-t="${esc(room)}" type="button">Copy mã</button><button class="btn g sm grow" data-act="copyText" data-t="${esc(link)}" type="button">Copy link</button><button class="btn g sm" data-act="exportRoom" type="button" title="Tải lịch sử + toàn bộ file ra ZIP">${ico('archive',13)} ZIP</button></div>
       <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b style="font-size:12.5px">Mời bạn bè vào phòng</b><div id="shareFr" class="list" style="margin-top:6px"><div class="mut" style="font-size:12px">Đang tải bạn bè…</div></div></div>`+
@@ -2181,7 +2181,7 @@ function boot(a){
   if(!room)return toast('Hãy vào phòng trước khi bật AI','bad');if(run[a.name])return;
   const k=cfg.keys.find(x=>x.id===a.key);if(!k)return pushNote(`AI ${a.name}: không tìm thấy key “${a.key}”`);
   const w=new WebSocket(WS()+`/ws?token=${encodeURIComponent(tok)}&room=${room}&name=${encodeURIComponent(a.name)}&role=agent&src=browser`);
-  const R=run[a.name]={w,busy:0,again:0,stop:0,abort:null,hist:[],tasks:[],peers:{},debateLeft:4,wakeChan:'general',tx:o=>w.readyState===1&&w.send(JSON.stringify(o))};
+  const R=run[a.name]={w,busy:0,again:0,stop:0,abort:null,hist:[],tasks:[],peers:{},userGenders:{},users:[],debateLeft:4,wakeChan:'general',tx:o=>w.readyState===1&&w.send(JSON.stringify(o))};
   w.onopen=()=>{
     if(a.av)R.tx({t:'avatar',d:a.av});
     const sks=(a.skills||[]).filter(s=>s.enabled!==false).map(s=>({name:s.name,desc:s.desc||''}));
@@ -2193,7 +2193,7 @@ function boot(a){
     if(m.t==='hist')R.hist=m.msgs.map(fmtHistLine).slice(-30);
     else if(m.t==='chat')R.hist=[...R.hist,fmtHistLine(m)].slice(-30);
     else if(m.t==='stream'&&m.done&&m.msg)R.hist=[...R.hist,fmtHistLine(m.msg)].slice(-30);
-    else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{}}
+    else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{};R.users=m.users||[];R.userGenders=m.userGenders||{}}
     else if(m.t==='stop'){R.stop=1;R.again=0;if(R.abort)R.abort.abort();R.tx({t:'skill_status',skill:'',active:false})}
     else if(m.t==='human_interject'){
       const tgs=Array.isArray(m.targets)?m.targets:[];
@@ -2218,8 +2218,12 @@ async function turn(a,k,R){
   const enabledSkills=(a.skills||[]).filter(s=>s.enabled!==false);
   const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||a.imgGen!==false)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on));
   const peerList=Object.entries(R.peers||{}).filter(([n])=>n!==a.name).map(([n,g])=>`- @${n} [${g.state}]: vai trò="${g.role||'tự do'}"${g.skills&&g.skills.length?`, skills=[${g.skills.map(s=>s.name).join(', ')}]`:''}`).join('\n')||'(chỉ có mình bạn)';
+  const memberList=[...new Set([...(R.users||[]),...Object.keys(R.userGenders||{})])].map(u=>`${u} (${fmtGender(R.userGenders&&R.userGenders[u])})`).join(', ')||'(chưa rõ)';
   const skCatalog=enabledSkills.length?`\nSkill riêng của bạn (gọi use_skill(name) để nạp hướng dẫn chi tiết khi phù hợp):\n`+enabledSkills.map(s=>`- ${s.name}: ${s.desc||'không có mô tả'}`).join('\n'):'';
   const sys=`Bạn là ${a.name}, một AI trong phòng làm việc nhóm cùng người dùng và các AI khác. Vai trò của bạn: ${a.role||'trợ lý đa năng'}.${skCatalog}
+
+Người dùng trong phòng (chỉ dùng để xưng hô tự nhiên; ai chọn Không tiết lộ thì xưng hô trung tính):
+${memberList}
 
 Các AI đồng đội đang có mặt trong phòng:
 ${peerList}
@@ -2482,7 +2486,7 @@ const act={
   frAcc:async d=>{const r=await api('/api/friends/accept',{target:d.u});if(r.err)return toast(r.err,'bad');toast('Đã kết bạn với '+d.u,'ok',2000);renderPop()},
   frDec:async d=>{await api('/api/friends/decline',{target:d.u});renderPop()},
   unblockU:async d=>{await api('/api/user/unblock',{target:d.u});toast('Đã bỏ chặn '+d.u,'ok',2000);renderPop()},
-  invRoom:async d=>{const r=await api('/api/rooms/invite',{room,target:d.u});if(r.err)return toast(r.err,'bad');toast('Đã mời '+d.u+' vào phòng (bỏ qua mật khẩu)','ok',2500)},
+  invRoom:async d=>{const r=await api('/api/rooms/invite',{room,target:d.u});if(r.err)return toast(r.err,'bad');toast('Đã mời '+d.u+' vào phòng'+(r.bypassPass?' (bỏ qua mật khẩu)':''),'ok',2500)},
   lm:d=>lm(+d.i),dk:d=>dk(+d.i),tg:d=>tg(+d.i),ed:d=>ed(+d.i),da:d=>da(+d.i),
   tgSk:d=>{curSkills[+d.i].enabled=!(curSkills[+d.i].enabled!==false)},
   edSk:d=>openSkillEditor(+d.i),
