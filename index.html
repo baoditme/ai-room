@@ -375,6 +375,31 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .tab-mini{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
 .tab-mini .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 
+
+.m.mentioned .bub{border-color:#f59e0b !important;background:rgba(245,158,11,.10) !important;box-shadow:inset 3px 0 0 #f59e0b}
+.poll-card{background:#121a2d;border:1px solid #263656;border-radius:14px;padding:13px 14px;margin:4px 0;min-width:250px;max-width:440px}
+.poll-q{font-size:14.5px;font-weight:700;color:#f1f5f9;line-height:1.35;margin-bottom:2px}
+.poll-sub{font-size:12px;color:#94a3b8;margin-bottom:10px}
+.poll-opts{display:flex;flex-direction:column;gap:7px}
+.poll-opt{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid #2a3954;background:#1a243b;color:#e2e8f0;cursor:pointer;text-align:left;width:100%;transition:border-color .15s,background .15s}
+.poll-opt:hover:not(:disabled){border-color:#4b6294;background:#202d49}
+.poll-opt:disabled{cursor:default}
+.poll-opt .pf{position:absolute;inset:0 auto 0 0;background:rgba(99,118,245,.20);pointer-events:none;transition:width .25s ease}
+.poll-opt.sel{border-color:#5865f2;background:#1d2648}
+.poll-opt.sel .pf{background:rgba(88,101,242,.28)}
+.poll-opt.win{border-color:#22c55e !important;background:#0e2c1f !important;color:#ecfdf5}
+.poll-opt.win .pf{background:rgba(34,197,94,.28) !important}
+.poll-opt.lose{border-color:#262e3d !important;background:#161b26 !important;color:#8b95a7}
+.poll-opt.lose .pf{background:rgba(148,163,184,.12) !important}
+.poll-opt .pt,.poll-opt .pm{position:relative;z-index:1}
+.poll-opt .pt{font-weight:600;font-size:13.5px;word-break:break-word}
+.poll-opt .pm{display:inline-flex;align-items:center;gap:7px;flex:none;font-size:12px;white-space:nowrap}
+.poll-opt .pp{font-weight:700;font-size:13px}
+.poll-chk{width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#5865f2;color:#fff}
+.poll-opt.win .poll-chk{background:#22c55e;color:#052e16}
+.poll-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px;font-size:12px;color:#94a3b8}
+.poll-opt-row{display:flex;align-items:center;gap:6px}
+
 </style></head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="toasts" aria-live="polite"></div>
@@ -491,6 +516,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
             <div class="box">
               <label class="btn g ic" for="fileIn" title="Đính kèm ảnh, video, zip, txt/code" style="cursor:pointer"><svg class="svg-ic" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></label>
               <input id="fileIn" type="file" multiple hidden>
+              <button class="btn g ic hide" id="pollBtn" type="button" title="Tạo khảo sát (Vote)"><svg class="svg-ic" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg></button>
               <textarea id="msg" rows="1" placeholder="Nhắn tin… chọn AI ở trên hoặc gõ @tên" maxlength="30000"></textarea>
               <button class="btn g ic" id="stopBtn" type="button" title="Dừng tất cả AI ngay lập tức"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><rect width="12" height="12" x="6" y="6" rx="2" fill="currentColor" stroke="none"/></svg></button>
               <button class="btn ic" id="sendBtn" type="button">Gửi <svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
@@ -1433,7 +1459,7 @@ window.addEventListener('blur',()=>sendPresence());
 window.addEventListener('focus',()=>sendPresence());
 window.addEventListener('beforeunload',()=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify({t:'leave'}))}catch{}});
 
-let roomDecisions=[],roomProposals=[],roomSummary='',replyTarget=null;
+let roomDecisions=[],roomProposals=[],roomSummary='',roomPolls={},replyTarget=null;
 const WF_LBL={propose:'Đề xuất',critique:'Phản biện',revise:'Sửa',finalize:'Chốt'};
 function updDecBadge(){
   const b=$('decBadge');if(!b)return;
@@ -1486,7 +1512,7 @@ function renderWebVerify(m){
     </div></details>`;
 }
 function updRoomHeader(){
-  const mb=$('modBtn');if(mb)mb.classList.toggle('hide',!(roomInfo.isOwner||canRoom('edit')||canRoom('kick')||canRoom('mute')||canRoom('ban')||canRoom('audit')));
+  const mb=$('modBtn');if(mb)mb.classList.toggle('hide',!(roomInfo.isOwner||canRoom('edit')||canRoom('kick')||canRoom('mute')||canRoom('ban')||canRoom('audit')||canRoom('poll')));const pb=$('pollBtn');if(pb)pb.classList.toggle('hide',!canRoom('poll'));
   drawModBanner();
   $('rn').textContent=(roomInfo.title||'Phòng')+(roomInfo.hasPass?' [MK]':'')+(roomInfo.friendsOnly?' [Bạn bè]':'');
   $('rcode').textContent='Mã: '+room+' ⧉';
@@ -1531,7 +1557,7 @@ function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span clas
 function leaveRoomLocal(){
   leaving=true;stopAll();if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({t:'leave'}))}catch{}}if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
   $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
-  ags={};tks=[];roomDecisions=[];roomProposals=[];roomSummary='';replyTarget=null;renderReplyBar();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
+  ags={};tks=[];roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};replyTarget=null;renderReplyBar();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
 
@@ -1550,7 +1576,11 @@ function onWs(m){
     else{unreadByChan[ch]=(unreadByChan[ch]||0)+1;drawChanBar();drawSide()}
     if(m.from!=='hệ thống'&&m.from!==me){
       const isAi=!!m.isAi||!!ags[m.from];
-      if(isAi)pushSysNotif('ai',`${m.from} đã trả lời xong`,(m.text||'Đã gửi tệp đính kèm').slice(0,120),{room});
+      const taggedMe=me&&new RegExp('@'+me.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\d_-])','iu').test(m.text||'');
+      if(taggedMe){
+        pushSysNotif('human',`${m.from} đã nhắc đến bạn`,(m.text||'').slice(0,120),{room});
+        if(ch!==activeChan)toast(`${m.from} đã nhắc đến bạn trong ${ch==='general'?'Chat chung':'Ô việc #'+ch.slice(5)}`,'info',4500);
+      }else if(isAi)pushSysNotif('ai',`${m.from} đã trả lời xong`,(m.text||'Đã gửi tệp đính kèm').slice(0,120),{room});
       else pushSysNotif('human',`${m.from} nhắn trong ${roomInfo.title||room}`,(m.text||'Đã gửi tệp đính kèm').slice(0,120),{room});
     }
   }else if(m.t==='thought'){
@@ -1574,7 +1604,7 @@ function onWs(m){
   }else if(m.t==='note'){
     notes.push(m.n);updMail();toast(`${m.n.agent}: ${m.n.text}`,'bad',5500);if(popKind==='mail')renderPop();
   }else if(m.t==='state'){
-    ags=m.agents||{};tks=m.tasks||[];roomDecisions=m.decisions||[];roomProposals=m.proposals||[];roomSummary=m.summary||'';pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
+    ags=m.agents||{};tks=m.tasks||[];roomDecisions=m.decisions||[];roomProposals=m.proposals||[];roomSummary=m.summary||'';roomPolls=m.polls||{};refreshPollCards();pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
     $('tot').textContent=(m.total||0)+' token';
     Object.keys(ags).forEach(n=>aiSeen.add(n));
     for(const n of [...selectedAIs])if(!ags[n])selectedAIs.delete(n);
@@ -1708,9 +1738,10 @@ function addMsg(m,anim){
     const i=chatLog.push(m)-1,isAi=!!m.isAi||!!ags[m.from]||aiSeen.has(m.from),mine=m.from===me&&!isAi,cont=last.from===m.from&&m.ts-last.ts<180000;
     const av=isAi?(ags[m.from]||{}).av:(userAvs[m.from]||(mine?myAv:''));
     const profAct=(!isAi&&!mine)?'userProfile':'';
-    h+=`<div class="m ${mine?'mine':isAi?'bot':'other'} ${cont?'cont':''} ${anim?'in':''}" data-i="${i}" data-mid="${esc(m.id||'')}">${avHTML(m.from,av,'',profAct)}
+    const isTaggedMe=!mine&&me&&new RegExp('@'+me.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\d_-])','iu').test(m.text||'');
+    h+=`<div class="m ${mine?'mine':isAi?'bot':'other'} ${cont?'cont':''} ${isTaggedMe?'mentioned':''} ${anim?'in':''}" data-i="${i}" data-mid="${esc(m.id||'')}">${avHTML(m.from,av,'',profAct)}
       <div class="mb"><div class="mh"><b class="${profAct?'clickable':''}" ${profAct?`data-act="userProfile" data-u="${esc(m.from)}"`:''}>${esc(m.from)}</b>${isAi?`<span class="tag-ai">AI ${ico('check',10)}</span>`:''}${Array.isArray(m.toAIs)&&m.toAIs.length?`<span class="to-ai-pill" title="Gửi tới: ${esc(m.toAIs.map(x=>'@'+x).join(', '))}">→ ${esc(m.toAIs.map(x=>'@'+x).join(', '))}</span>`:''}<time>${fmtT(m.ts)}</time>${m.tokens?`<span class="tok-pill">${m.tokens.toLocaleString('vi-VN')} token</span>`:''}</div>
-      ${renderMsgImages(m.attachments)}${(m.text||(m.pasted&&m.pasted.length)||(m.thoughts&&m.thoughts.length)||(m.attachments&&m.attachments.some(a=>a.kind!=='image'))||(m.zsCards&&m.zsCards.length))?`<div class="bub">${m.replyTo?`<div class="reply-q" data-act="jumpMsg" data-mid="${esc(m.replyTo.id)}"><b>Trả lời ${esc(m.replyTo.from)}:</b> ${esc(m.replyTo.text)}</div>`:''}${renderThinkHTML(m.thoughts,false)}${renderPastedCards(m.pasted,i)}${md(m.text)}${renderAttachments(m.attachments)}${renderZsCards(m.zsCards)}${renderWebVerify(m)}<div class="macts">${m.id?`<button class="btn g xs" data-act="replyMsg" data-i="${i}" type="button" title="Trả lời tin này">Trả lời</button>`:''}${isAi?`<button class="btn g xs" data-act="regenAi" data-n="${esc(m.from)}" type="button" title="Yêu cầu AI trả lời lại">Thử lại</button>`:''}${m.id?`<button class="btn g xs" data-act="pinMsg" data-mid="${esc(m.id)}" type="button" title="Ghim">${ico('pin',12)}</button>`:''}<button class="btn g xs" data-act="copyMsg" type="button">Copy</button></div></div>`:''}</div></div>`;
+      ${renderMsgImages(m.attachments)}${(m.text||m.pollId||(m.pasted&&m.pasted.length)||(m.thoughts&&m.thoughts.length)||(m.attachments&&m.attachments.some(a=>a.kind!=='image'))||(m.zsCards&&m.zsCards.length))?`<div class="bub">${m.replyTo?`<div class="reply-q" data-act="jumpMsg" data-mid="${esc(m.replyTo.id)}"><b>Trả lời ${esc(m.replyTo.from)}:</b> ${esc(m.replyTo.text)}</div>`:''}${renderThinkHTML(m.thoughts,false)}${renderPastedCards(m.pasted,i)}${m.pollId?`<div class="poll-slot" data-pid="${esc(m.pollId)}">${renderPollHTML(m.pollId)}</div>`:''}${md(m.text)}${renderAttachments(m.attachments)}${renderZsCards(m.zsCards)}${renderWebVerify(m)}<div class="macts">${m.id?`<button class="btn g xs" data-act="replyMsg" data-i="${i}" type="button" title="Trả lời tin này">Trả lời</button>`:''}${isAi?`<button class="btn g xs" data-act="regenAi" data-n="${esc(m.from)}" type="button" title="Yêu cầu AI trả lời lại">Thử lại</button>`:''}${m.id?`<button class="btn g xs" data-act="pinMsg" data-mid="${esc(m.id)}" type="button" title="Ghim">${ico('pin',12)}</button>`:''}<button class="btn g xs" data-act="copyMsg" type="button">Copy</button></div></div>`:''}</div></div>`;
     last.from=m.from;last.ts=m.ts;
   }
   box.insertAdjacentHTML('beforeend',h);
@@ -1920,11 +1951,14 @@ let mn={open:false,items:[],idx:0,start:0};
 function updateMention(){
   const t=$('msg'),before=t.value.slice(0,t.selectionStart),m=before.match(/(^|\s)@([\p{L}\d_-]*)$/u);
   if(!m)return closeMention();
-  const q=m[2].toLowerCase(),items=Object.keys(ags).filter(n=>n.toLowerCase().startsWith(q));
+  const q=m[2].toLowerCase();
+  const aiItems=Object.keys(ags).filter(n=>n.toLowerCase().startsWith(q));
+  const userItems=usersOn.filter(u=>u!==me&&!ags[u]&&u.toLowerCase().startsWith(q));
+  const items=[...aiItems,...userItems];
   if(!items.length)return closeMention();
   mn={open:true,items,idx:0,start:before.length-m[2].length-1};drawMention();
 }
-function drawMention(){$('mention').classList.remove('hide');$('mention').innerHTML=mn.items.map((n,i)=>`<div class="${i===mn.idx?'on':''}" data-act="pickMention" data-i="${i}">${avHTML(n,(ags[n]||{}).av,'sm')}<b>${esc(n)}</b></div>`).join('')}
+function drawMention(){$('mention').classList.remove('hide');$('mention').innerHTML=mn.items.map((n,i)=>{const isA=!!ags[n],av=isA?(ags[n]||{}).av:(userAvs[n]||'');return`<div class="${i===mn.idx?'on':''}" data-act="pickMention" data-i="${i}">${avHTML(n,av,'sm')}<b>${esc(n)}</b><small class="mut" style="margin-left:auto">${isA?'AI':'Thành viên'}</small></div>`}).join('')}
 function closeMention(){mn.open=false;$('mention').classList.add('hide')}
 function pickMention(i){
   const t=$('msg'),n=mn.items[i];if(!n)return;
@@ -2366,7 +2400,9 @@ const TOOLS=[
  {name:'task_review',d:'Đánh giá đầu ra ô việc khác theo tiêu chí (id, passed, reason).',p:{id:num,passed:{type:'boolean'},reason:str},r:['id','passed','reason'],hasTask:1},
  {name:'task_workflow_step',d:'Cập nhật bước phản biện của việc (id, stage: propose/critique/revise/finalize, summary).',p:{id:num,stage:str,summary:str},r:['id','stage'],hasTask:1},
  {name:'propose_decision',d:'Đề xuất lưu quyết định phòng (chờ người dùng xác nhận: title, content, reason, taskId).',p:{title:str,content:str,reason:str,taskId:num},r:['content']},
- {name:'propose_mod_action',d:'Đề xuất thao tác quản trị (kick/mute/ban) chờ người có quyền duyệt, KHÔNG tự thực thi.',p:{action:str,target:str,duration:str,reason:str},r:['action','target','reason']}
+ {name:'propose_mod_action',d:'Đề xuất thao tác quản trị (kick/mute/ban) chờ người có quyền duyệt, KHÔNG tự thực thi.',p:{action:str,target:str,duration:str,reason:str},r:['action','target','reason']},
+ {name:'poll_create',d:'Tạo khảo sát (Vote) nếu được chủ phòng cấp quyền (question, options: mảng 2-10 chuỗi, duration: 1m/5m/15m/30m/1h/4h/8h/24h/3d/7d, multi: boolean).',p:{question:str,options:{type:'array',items:{type:'string'}},duration:str,multi:{type:'boolean'}},r:['question','options'],pollCreate:1},
+ {name:'poll_vote',d:'Bỏ phiếu cho khảo sát đang mở nếu được chủ phòng cho phép (pollId, optionIndexes: mảng chỉ số từ 0).',p:{pollId:str,optionIndexes:{type:'array',items:{type:'number'}}},r:['pollId','optionIndexes'],pollVote:1}
 ];
 
 /* ================= Chạy AI trong trình duyệt ================= */
@@ -2395,7 +2431,7 @@ function boot(a){
     if(m.t==='hist')R.hist=m.msgs.map(fmtHistLine).slice(-30);
     else if(m.t==='chat')R.hist=[...R.hist,fmtHistLine(m)].slice(-30);
     else if(m.t==='stream'&&m.done&&m.msg)R.hist=[...R.hist,fmtHistLine(m.msg)].slice(-30);
-    else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{};R.users=m.users||[];R.userGenders=m.userGenders||{};R.decisions=m.decisions||[];R.summary=m.summary||''}
+    else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{};R.users=m.users||[];R.userGenders=m.userGenders||{};R.decisions=m.decisions||[];R.summary=m.summary||'';R.polls=m.polls||{}}
     else if(m.t==='stop'){R.stop=1;R.again=0;if(R.abort)R.abort.abort();R.tx({t:'skill_status',skill:'',active:false})}
     else if(m.t==='human_interject'){
       const tgs=Array.isArray(m.targets)?m.targets:[];
@@ -2427,7 +2463,9 @@ async function turn(a,k,R){
   const hasMedia=hasAtt&&/\b(image|video)\b/i.test(histJoined);
   const imgK=cfg.keys.find(x=>x.id===a.imgKey)||k;
   const canImg=a.imgGen!==false&&['gemini','openai','openrouter'].includes(imgK.provider);
-  const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasTasks)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia));
+  const myAgP=(roomInfo&&roomInfo.agentPerms&&roomInfo.agentPerms[a.name])||{};
+  const openPolls=Object.values(R.polls||{}).filter(pl=>!pl.closed&&pl.expiresAt>Date.now());
+  const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasTasks)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia)&&(!t.pollCreate||myAgP.pollCreate)&&(!t.pollVote||(myAgP.pollVote&&openPolls.some(pl=>pl.allowAi!==false))));
   const peersArr=Object.entries(R.peers||{}).filter(([n])=>n!==a.name);
   const peerList=peersArr.map(([n,g])=>`@${n}[${g.state}]${g.role?':'+g.role:''}${g.skills&&g.skills.length?`(${g.skills.map(s=>s.name).join(',')})`:''}`).join('; ');
   const memberList=[...new Set([...(R.users||[]),...Object.keys(R.userGenders||{})])].map(u=>`${u}(${fmtGender(R.userGenders&&R.userGenders[u])})`).join(', ');
@@ -2435,10 +2473,11 @@ async function turn(a,k,R){
   const activeDecs=(R.decisions||[]).filter(d=>d.status==='active');
   const decTxt=activeDecs.length?`\nSổ quyết định đang hiệu lực (cần tôn trọng; nếu thấy mâu thuẫn chỉ nhắc để người dùng xem xét):\n`+activeDecs.slice(-10).map(d=>`- [${d.id}] ${d.title}: ${d.content.slice(0,180)}`).join('\n'):'';
   const sumTxt=R.summary?`\nTóm tắt ngữ cảnh trước đó:\n${R.summary.slice(0,1600)}`:'';
+  const pollTxt=openPolls.length?`\nKhảo sát (Vote) đang mở:\n`+openPolls.slice(-5).map(pl=>`- pollId=${pl.id} "${pl.question}" (${pl.multi?'chọn nhiều':'chọn 1'}): `+pl.options.map((o,idx)=>`[${idx}] ${o.text} (${o.votes.length})`).join(', ')).join('\n'):'';
   const toolGuide=`\nQuy tắc trình bày & dùng công cụ:
 - Khi viết code hoàn chỉnh, LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to gọn gàng.
 - Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done chỉ đề xuất chờ người duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).`;
-  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (tranh luận ngắn 2-4 câu, tag @TênAI để gọi nhau, lượt còn lại: ${R.debateLeft})`:''}${decTxt}${sumTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
+  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (tranh luận ngắn 2-4 câu, tag @TênAI để gọi nhau, lượt còn lại: ${R.debateLeft})`:''}${decTxt}${sumTxt}${pollTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
 
   const list=hasTasks?(R.tasks||[]).map(t=>`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${t.role?'('+t.role+')':''} ${t.title}${t.criteria?' | Tiêu chí: '+t.criteria.slice(0,100):''}`).join('\n'):'';
   p.init(ms,`${list?`Bảng việc:\n${list}\n\n`:''}Hội thoại gần đây:\n${histJoined}\n\nLượt của bạn:`);
@@ -2581,6 +2620,8 @@ async function turn(a,k,R){
           else if(c.name==='task_workflow_step'){R.tx({t:'task_workflow',id:+x.id,stage:String(x.stage||''),summary:String(x.summary||'')});out='đã cập nhật bước quy trình'}
           else if(c.name==='propose_decision'){R.tx({t:'propose_decision',title:String(x.title||''),content:String(x.content||''),reason:String(x.reason||''),taskId:+x.taskId||0,channel:replyChan});out='đã gửi đề xuất quyết định chờ thành viên xác nhận'}
           else if(c.name==='propose_mod_action'){R.tx({t:'propose_mod_action',action:String(x.action||''),target:String(x.target||''),duration:String(x.duration||''),reason:String(x.reason||'')});out='đã tạo thẻ đề xuất quản trị chờ người có quyền duyệt'}
+          else if(c.name==='poll_create'){R.tx({t:'poll_create',question:String(x.question||''),options:Array.isArray(x.options)?x.options:[],duration:String(x.duration||'1h'),multi:!!x.multi,allowAi:true,channel:replyChan});out='đã gửi yêu cầu tạo khảo sát (Vote)'}
+          else if(c.name==='poll_vote'){R.tx({t:'poll_vote',pollId:String(x.pollId||''),options:Array.isArray(x.optionIndexes)?x.optionIndexes:[]});out='đã gửi phiếu bầu'}
           else if(c.name==='task_delete'){R.tx({t:'task_delete',id:+x.id});out='đã gửi yêu cầu xóa việc (chỉ xóa nếu hợp lệ)'}
           else if(c.name==='roblox_studio'){
             let parsedArgs={};try{parsedArgs=x.args_json?JSON.parse(x.args_json):{}}catch{}
@@ -2714,7 +2755,11 @@ const act={
   replyMsg:d=>{const m=chatLog[+d.i];if(!m||!m.id)return;replyTarget={id:m.id,from:m.from,text:String(m.text||'Đính kèm').replace(/\s+/g,' ').slice(0,120)};renderReplyBar();$('msg').focus()},
   clearReply:()=>{replyTarget=null;renderReplyBar()},
   regenAi:d=>{S({t:'regen',agent:d.n,channel:activeChan});toast('Đang yêu cầu '+d.n+' trả lời lại…','info',2000)},
-  aiPreset:d=>{const pr=AI_PRESETS[d.p];if(!pr)return;if(!$('an').value.trim())$('an').value=pr.name;$('ar').value=pr.role;toast('Đã áp dụng mẫu '+pr.name,'ok',1800)}
+  aiPreset:d=>{const pr=AI_PRESETS[d.p];if(!pr)return;if(!$('an').value.trim())$('an').value=pr.name;$('ar').value=pr.role;toast('Đã áp dụng mẫu '+pr.name,'ok',1800)},
+  votePoll:d=>{S({t:'poll_vote',pollId:d.pid,option:+d.idx})},
+  unvotePoll:d=>{S({t:'poll_unvote',pollId:d.pid})},
+  closePoll:async d=>{if(!await ask({title:'Kết thúc khảo sát sớm?',text:'Kết quả sẽ được chốt ngay và không thể bỏ phiếu thêm.',ok:'Kết thúc',danger:true}))return;S({t:'poll_close',pollId:d.pid})},
+  saveAgPerm:async d=>{const a=d.a,perms={};document.querySelectorAll(`input[data-agp="${CSS.escape(a)}"]`).forEach(el=>{perms[el.dataset.agk]=el.checked});const r=await api('/api/rooms/agent-perms',{room,agent:a,perms});if(r.err)return toast(r.err,'bad');roomInfo.agentPerms=r.agentPerms||{};toast('Đã cập nhật quyền cho AI '+a,'ok',2000)}
 };
 
 /* ================= Pillar 1, 2, 4 Modals: Quy trình việc, Sổ quyết định, Kiểm duyệt ================= */
@@ -2874,10 +2919,12 @@ async function openModModal(activeTab='bans'){
   }else if(activeTab==='perms'){
     const allP=roomInfo.allPerms||{};
     const cand=[...new Set([...usersOn.filter(u=>u!==me),...Object.keys(allP)])];
-    const pNames=[['edit','Sửa phòng'],['stop','Dừng AI'],['kick','Kick'],['mute','Mute'],['ban','Ban'],['audit','Xem nhật ký']];
+    const pNames=[['edit','Sửa phòng'],['stop','Dừng AI'],['kick','Kick'],['mute','Mute'],['ban','Ban'],['audit','Xem nhật ký'],['poll','Tạo Vote']];
     body=`<div class="stack" style="gap:8px">
       <div class="mut" style="font-size:12px">Các quyền tách biệt hoàn toàn (có quyền Kick không tự có quyền Ban/Mute). Chỉ chủ phòng quản lý được.</div>
       ${cand.length?cand.map(u=>{const up=allP[u]||{};return`<div class="dec-card"><b>${esc(u)}</b><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${pNames.map(([k,lb])=>`<label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-modu="${esc(u)}" data-modk="${k}" ${up[k]?'checked':''} style="width:auto"> ${lb}</label>`).join('')}</div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveModPerm" data-u="${esc(u)}" type="button">Lưu quyền</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px">Chưa có thành viên khác trong phòng.</div>'}
+      <div style="border-top:1px solid #1e2e4d;padding-top:8px;margin-top:4px"><b style="font-size:12.5px">Quyền Vote của AI (Agent)</b><div class="mut" style="font-size:11.5px;margin-top:2px">Chủ phòng có thể cho phép AI tạo khảo sát và/hoặc tham gia bỏ phiếu.</div>
+      ${(()=>{const agP=roomInfo.agentPerms||{};const agList=[...new Set([...Object.keys(ags),...Object.keys(agP)])];return agList.length?agList.map(an=>{const ap=agP[an]||{};return`<div class="dec-card" style="margin-top:6px"><b>AI: ${esc(an)}</b><div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollCreate" ${ap.pollCreate?'checked':''} style="width:auto"> Tạo Vote</label><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollVote" ${ap.pollVote?'checked':''} style="width:auto"> Tham gia Vote</label></div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveAgPerm" data-a="${esc(an)}" type="button">Lưu quyền AI</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Chưa có AI nào trong phòng.</div>'})()}</div>
     </div>`;
   }else if(activeTab==='log'){
     body='<div id="modLogBox" class="mut" style="font-size:12px">Đang tải nhật ký kiểm duyệt…</div>';
@@ -2988,7 +3035,106 @@ const AI_PRESETS={
   roblox:{name:'RobloxDev',role:'Chuyên gia Roblox Studio & Luau: viết Luau chuẩn, tách Server/Client, ưu tiên tối ưu hiệu năng và dùng ZeroScript Bridge khi bật.'}
 };
 
-on('sumBtn',openSummaryModal);on('decBtn',()=>openDecisionsModal(''));on('cfgTabKeys',()=>setCfgTab('keys'));on('cfgTabAis',()=>setCfgTab('ais'));on('cancelEditAiBtn',()=>{clrF();toast('Đã hủy sửa AI','info',1600)});on('modBtn',()=>openModModal('bans'));on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
+
+function fmtPollLeft(exp){
+  const ms=exp-Date.now();if(ms<=0)return'Đã kết thúc';
+  const m=Math.ceil(ms/60000);
+  if(m<60)return'còn lại '+m+' phút';
+  const h=Math.ceil(m/60);
+  if(h<24)return'còn lại '+h+' giờ';
+  return'còn lại '+Math.ceil(h/24)+' ngày';
+}
+function renderPollHTML(pid){
+  const pl=roomPolls[pid];
+  if(!pl)return'<div class="mut" style="font-size:12px">Đang tải khảo sát…</div>';
+  const ended=!!pl.closed||pl.expiresAt<=Date.now();
+  const total=pl.options.reduce((a,o)=>a+(o.votes?o.votes.length:0),0);
+  const maxV=Math.max(0,...pl.options.map(o=>o.votes?o.votes.length:0));
+  const myVoted=pl.options.some(o=>o.votes&&o.votes.includes(me));
+  const canClose=!ended&&(pl.by===me||canRoom('edit'));
+  return`<div class="poll-card">
+    <div class="poll-q">${esc(pl.question)}</div>
+    <div class="poll-sub">${pl.multi?'Chọn một hoặc nhiều câu trả lời':'Chọn một câu trả lời'}${pl.allowAi?' · Cho phép AI vote':''}</div>
+    <div class="poll-opts">${pl.options.map((o,idx)=>{
+      const cnt=o.votes?o.votes.length:0,pct=total?Math.round(cnt*100/total):0,mine=o.votes&&o.votes.includes(me);
+      let cls='';
+      if(ended)cls=(maxV>0&&cnt===maxV)?'win':'lose';
+      else if(mine)cls='sel';
+      const tip=cnt?('Đã chọn: '+o.votes.join(', ')):'Chưa có phiếu';
+      return`<button class="poll-opt ${cls}" data-act="votePoll" data-pid="${esc(pid)}" data-idx="${idx}" ${ended?'disabled':''} title="${esc(tip)}" type="button">
+        <span class="pf" style="width:${pct}%"></span>
+        <span class="pt">${esc(o.text)}</span>
+        <span class="pm"><span>${cnt} phiếu</span><span class="pp">${pct}%</span>${(mine||cls==='win')?'<span class="poll-chk">✓</span>':''}</span>
+      </button>`;
+    }).join('')}</div>
+    <div class="poll-foot">
+      <span><b>${total} phiếu</b> · ${ended?'Đã kết thúc':fmtPollLeft(pl.expiresAt)}</span>
+      <span class="row" style="gap:6px">
+        ${(!ended&&myVoted)?`<button class="btn g xs" data-act="unvotePoll" data-pid="${esc(pid)}" type="button">Xóa phiếu bầu</button>`:''}
+        ${canClose?`<button class="btn d xs" data-act="closePoll" data-pid="${esc(pid)}" type="button">Kết thúc</button>`:''}
+      </span>
+    </div>
+  </div>`;
+}
+function refreshPollCards(){
+  document.querySelectorAll('.poll-slot[data-pid]').forEach(el=>{el.innerHTML=renderPollHTML(el.dataset.pid)});
+}
+setInterval(()=>{if(room&&Object.keys(roomPolls).length)refreshPollCards()},15000);
+
+function openPollModal(){
+  if(!canRoom('poll'))return toast('Bạn chưa được chủ phòng cấp quyền tạo Vote','bad');
+  let optCount=2;
+  const optRow=(i)=>`<div class="poll-opt-row"><input class="pl-opt" maxlength="120" placeholder="Nhập câu trả lời #${i+1}…"><button class="btn d xs pl-rm" type="button" title="Xóa lựa chọn">✕</button></div>`;
+  openModal(`<h3>Tạo một khảo sát</h3>
+    <div class="stack" style="gap:9px">
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:3px"><b style="font-size:12.5px">Câu hỏi</b><small class="mut" id="plCnt">0 / 300</small></div>
+        <textarea id="plQ" rows="2" maxlength="300" placeholder="Câu hỏi bạn muốn đặt ra là gì?"></textarea>
+      </div>
+      <div>
+        <b style="font-size:12.5px">Câu trả lời (2–10 lựa chọn)</b>
+        <div id="plOpts" class="stack" style="gap:6px;margin-top:6px">${optRow(0)}${optRow(1)}</div>
+        <button class="btn g xs" id="plAddOpt" type="button" style="margin-top:7px">＋ Thêm một câu trả lời khác</button>
+      </div>
+      <div>
+        <b style="font-size:12.5px">Khoảng thời gian</b>
+        <select id="plDur" style="margin-top:4px">
+          <option value="1m">1 phút</option>
+          <option value="5m">5 phút</option>
+          <option value="15m">15 phút</option>
+          <option value="30m">30 phút</option>
+          <option value="1h" selected>1 giờ</option>
+          <option value="4h">4 giờ</option>
+          <option value="8h">8 giờ</option>
+          <option value="24h">24 giờ</option>
+          <option value="3d">3 ngày</option>
+          <option value="7d">1 tuần (7 ngày)</option>
+        </select>
+      </div>
+      <label class="chk"><input id="plMulti" type="checkbox"> Cho phép nhiều câu trả lời (Multi)</label>
+      <label class="chk"><input id="plAllowAi" type="checkbox" checked> Cho phép AI tham gia vote (nếu AI được cấp quyền)</label>
+    </div>
+    <div class="row end" style="margin-top:12px;gap:6px"><button class="btn g sm" id="plCancel" type="button">Hủy</button><button class="btn sm" id="plPost" type="button">Bài đăng</button></div>`);
+  on('plCancel',closeModal);
+  on('plQ',()=>{$('plCnt').textContent=$('plQ').value.length+' / 300'},'input');
+  const bindRm=()=>{document.querySelectorAll('#plOpts .pl-rm').forEach(b=>{b.onclick=()=>{if(document.querySelectorAll('#plOpts .pl-opt').length<=2)return toast('Cần ít nhất 2 câu trả lời','bad');b.closest('.poll-opt-row').remove()}})};
+  bindRm();
+  on('plAddOpt',()=>{
+    const cur=document.querySelectorAll('#plOpts .pl-opt').length;
+    if(cur>=10)return toast('Tối đa 10 lựa chọn','bad');
+    $('plOpts').insertAdjacentHTML('beforeend',optRow(cur));optCount++;bindRm();
+  });
+  on('plPost',()=>{
+    const q=$('plQ').value.trim();
+    const opts=[...document.querySelectorAll('#plOpts .pl-opt')].map(i=>i.value.trim()).filter(Boolean);
+    if(!q)return toast('Cần nhập câu hỏi','bad');
+    if(opts.length<2)return toast('Cần ít nhất 2 câu trả lời','bad');
+    S({t:'poll_create',question:q,options:opts,duration:$('plDur').value,multi:$('plMulti').checked,allowAi:$('plAllowAi').checked,channel:activeChan});
+    closeModal();
+  });
+}
+
+on('pollBtn',openPollModal);on('sumBtn',openSummaryModal);on('decBtn',()=>openDecisionsModal(''));on('cfgTabKeys',()=>setCfgTab('keys'));on('cfgTabAis',()=>setCfgTab('ais'));on('cancelEditAiBtn',()=>{clrF();toast('Đã hủy sửa AI','info',1600)});on('modBtn',()=>openModModal('bans'));on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
 function setSide(open){
   const s=$('side'),bg=$('sideBg');if(!s)return;
   const onState=open===undefined?!s.classList.contains('open'):!!open;
