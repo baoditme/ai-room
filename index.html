@@ -295,6 +295,34 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .zs-pre{margin:0;padding:8px 10px;border-radius:8px;background:#070d18;border:1px solid #1d2c49;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#d6e2ff}
 
 ::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:#243453;border-radius:7px}::-webkit-scrollbar-track{background:transparent}
+
+.side-mob-hd{display:none}
+#sideBg{position:fixed;inset:0;z-index:59;background:rgba(3,6,14,.62);backdrop-filter:blur(3px);animation:fade .18s}
+@media(max-width:900px){
+  html,body,#app{width:100%!important;max-width:100vw!important;overflow-x:hidden!important}
+  body{height:100dvh}
+  #app{height:100dvh}
+  .top{padding:6px 8px!important;gap:5px!important;width:100%;max-width:100vw;overflow:hidden}
+  .top .logo{gap:0}.top .logo i{margin-right:0}
+  .top .logo b,.me-btn .mn2,.zs-btn .zt,.top .lbl,.ct{display:none!important}
+  .zs-btn{padding:6px 7px!important;gap:4px!important}
+  .me-btn{padding:2px!important}
+  .tabs button{padding:5px 9px!important;font-size:12.5px!important}
+  .top .act{gap:4px!important}
+  .btn.ic{padding:6px 7px!important}
+  .btn.sm{padding:5px 8px!important;font-size:12px!important}
+  main{padding:6px!important;width:100%;max-width:100vw}
+  #pRoom,#roomView,.chat{width:100%!important;max-width:100%!important;height:100%!important}
+  .ch{padding:7px 9px!important;gap:6px!important;flex-wrap:nowrap!important}
+  .ch .ti{flex:1!important;min-width:0!important}
+  .ch .ti b{font-size:13.5px!important}
+  .hint>span:first-child{display:none!important}
+  .hint{justify-content:flex-end!important;margin-top:3px!important}
+  .side-mob-hd{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 6px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:14px}
+  .side{position:fixed!important;z-index:60!important;top:0;bottom:0;left:0;width:min(84vw,310px)!important;padding:12px!important;background:#09101d!important;border-right:1px solid var(--line)!important;transform:translateX(-105%);transition:transform .22s ease;box-shadow:var(--sh)}
+  .side.open{transform:translateX(0)!important}
+  #pop{right:8px!important;left:8px!important;width:auto!important;max-width:none!important}
+}
 </style></head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="toasts" aria-live="polite"></div>
@@ -365,7 +393,9 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
       </div>
 
       <div id="roomView" class="hide">
+        <div id="sideBg" class="hide"></div>
         <aside class="side" id="side">
+          <div class="side-mob-hd"><b>Menu phòng</b><button class="btn g xs" id="sideCloseBtn" type="button">Đóng ✕</button></div>
           <div class="card"><h3><span>AI trong phòng</span><span id="tot">0 token</span></h3><div id="ag"></div></div>
           <div class="card">
             <button class="chan-btn on" id="genChanBtn" data-act="openChan" data-ch="general" type="button"><span><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="grow">Chat chung</span><span class="task-unread hide" id="genUnread">0</span></button>
@@ -1273,7 +1303,7 @@ async function onClosed(code){
 function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span class="ct">Đã kết nối</span>':'<span class="dot off"></span><span class="ct">Mất kết nối…</span>'}
 function leaveRoomLocal(){
   leaving=true;stopAll();if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
-  $('roomView').classList.add('hide');$('lobby').classList.remove('hide');$('side').classList.remove('open');document.title='AI Room';closePop();
+  $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
   ags={};tks=[];pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
@@ -1409,7 +1439,7 @@ function openChannel(ch){
   delete unreadByChan[activeChan];
   renderChannelView(true);
   drawChanBar();drawSide();drawPinned();
-  $('side').classList.remove('open');
+  setSide(false);
   $('msg').focus();
 }
 function renderChannelView(instant=true){
@@ -1588,7 +1618,7 @@ function snd(){
   }
 }
 function autoSize(){const t=$('msg');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,170)+'px'}
-const mention=n=>{const t=$('msg');t.value+=(t.value&&!/\s$/.test(t.value)?' ':'')+'@'+n+' ';t.focus();autoSize();$('side').classList.remove('open')};
+const mention=n=>{const t=$('msg');t.value+=(t.value&&!/\s$/.test(t.value)?' ':'')+'@'+n+' ';t.focus();autoSize();setSide(false)};
 
 /* gợi ý @ */
 let mn={open:false,items:[],idx:0,start:0};
@@ -2319,7 +2349,7 @@ document.addEventListener('click',e=>{
   if(b.tagName==='INPUT'&&b.type==='checkbox'){const f=act[b.dataset.act];if(f)f(b.dataset,b);return}
   const f=act[b.dataset.act];if(f){e.preventDefault();e.stopPropagation();f(b.dataset,b)}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('lightbox'))$('lightbox').remove();else if(popKind)closePop();else if($('modalBg'))closeModal();else $('side').classList.remove('open')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('lightbox'))$('lightbox').remove();else if(popKind)closePop();else if($('modalBg'))closeModal();else setSide(false)}});
 
 on('retryBtn',()=>start());on('resetHubBtn',()=>{hub='';store.del('hub');start()});
 on('loginTab',()=>setAuthMode('login'));on('registerTab',()=>setAuthMode('register'));on('forgotLink',showForgot);on('backLogin',()=>setAuthMode('login'));
@@ -2329,7 +2359,14 @@ on('resetPass',e=>{if(e.key==='Enter'&&!e.isComposing)resetPassword()},'keydown'
 on('tabRoom',()=>tab('room'));on('tabCfg',()=>tab('cfg'));
 on('zsBtn',()=>{openPop('zs');checkZeroScriptBridge(false)});on('friendsBtn',()=>openPop('friends'));on('mailBtn',()=>openPop('mail'));on('invBtn',()=>openPop('inv'));on('profileBtn',()=>openProfileSettings('profile'));on('outBtn',doLogout);
 on('mkBtn',mk);on('jnBtn',jn);on('code',e=>{if(e.key==='Enter'&&!e.isComposing)jn()},'keydown');on('refreshRooms',loadRooms);
-on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);on('sideBtn',()=>$('side').classList.toggle('open'));
+on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
+function setSide(open){
+  const s=$('side'),bg=$('sideBg');if(!s)return;
+  const onState=open===undefined?!s.classList.contains('open'):!!open;
+  s.classList.toggle('open',onState);
+  if(bg)bg.classList.toggle('hide',!onState);
+}
+on('sideBtn',()=>setSide());on('sideBg',()=>setSide(false));on('sideCloseBtn',()=>setSide(false));
 on('aiToggle',()=>{if(Object.keys(run).length)stopAll();else if(!cfg.agents.length){toast('Bạn chưa có AI nào. Hãy tạo ở tab “Key & AI”.','bad');tab('cfg')}else bootAll();setTimeout(drawAiBtn,400)});
 on('sendBtn',snd);on('stopBtn',()=>{if(S({t:'stop'}))toast('Đã dừng tất cả AI','ok',1800)});
 on('copyChat',()=>copy(chatLog.map(m=>`[${fmtT(m.ts)}] ${m.from}: ${m.text}`).join('\n'),'Đã copy cuộc trò chuyện hiện tại'));
