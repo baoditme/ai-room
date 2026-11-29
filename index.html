@@ -445,7 +445,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 
     <div id="pCfg" class="wrap hide">
       <div class="card"><div class="step"><div class="n">1</div><div class="body">
-        <h2>Key API</h2><p class="sub">Đồng bộ theo tài khoản trong data.json của server (đổi thiết bị vẫn giữ nguyên Key, AI, Skill và cài đặt).</p>
+        <div class="row" style="justify-content:space-between;margin-bottom:3px"><h2 style="margin:0">Key API</h2><button class="btn g xs" id="syncNowBtn" type="button">Đồng bộ ngay</button></div><p class="sub">Tự đồng bộ theo tài khoản trên mọi thiết bị (Key, AI, Skill, cài đặt lưu riêng theo từng tài khoản trong data.json).</p>
         <div class="list" id="kl"></div>
         <div class="form3">
           <div class="row" style="gap:8px"><select id="kp" style="flex:1;min-width:120px"><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="openrouter">OpenRouter</option></select>
@@ -536,32 +536,34 @@ const sv=()=>{try{localStorage.setItem('air',JSON.stringify(cfg))}catch{}syncToS
 let syncTimer=0;
 function syncToServer(){
   if(!tok||!hub)return;
+  if(me)store.set('airOwner',me);
   clearTimeout(syncTimer);
-  syncTimer=setTimeout(()=>{api('/api/profile/sync-save',{cfg,notif:notifCfg,zsUrl:zsCfg.url}).catch(()=>{})},250);
+  syncTimer=setTimeout(()=>{api('/api/profile/sync-save',{cfg,notif:notifCfg,zsUrl:zsCfg.url,zsMcpPath:zsCfg.mcpPath}).catch(()=>{})},220);
 }
-async function loadServerSync(){
+async function loadServerSync(silent=true){
   if(!tok||!hub)return;
   const r=await api('/api/profile/sync-get');
   if(!r.ok)return;
   const sc=r.cfg||{keys:[],agents:[]};
   const srvEmpty=(!sc.keys||!sc.keys.length)&&(!sc.agents||!sc.agents.length);
-  const locHas=(cfg.keys&&cfg.keys.length)||(cfg.agents&&cfg.agents.length);
+  const locOwner=store.get('airOwner');
+  const locHas=(!locOwner||locOwner===me)&&((cfg.keys&&cfg.keys.length)||(cfg.agents&&cfg.agents.length));
   if(srvEmpty&&locHas){
-    // Tự đẩy dữ liệu localStorage cũ lên data.json cho lần chuyển đổi đầu tiên
-    await api('/api/profile/sync-save',{cfg,notif:notifCfg,zsUrl:zsCfg.url});
+    await api('/api/profile/sync-save',{cfg,notif:notifCfg,zsUrl:zsCfg.url,zsMcpPath:zsCfg.mcpPath});
   }else{
     cfg={keys:Array.isArray(sc.keys)?sc.keys:[],agents:Array.isArray(sc.agents)?sc.agents:[]};
     try{localStorage.setItem('air',JSON.stringify(cfg))}catch{}
   }
+  store.set('airOwner',me);
   if(r.notif&&typeof r.notif==='object'){
     Object.assign(notifCfg,r.notif);
     store.set('airNotif',JSON.stringify(notifCfg));
   }
-  if(r.zsUrl){
-    zsCfg.url=normZsUrl(r.zsUrl);
-    store.set('airZs',JSON.stringify(zsCfg));
-  }
+  if(r.zsUrl)zsCfg.url=normZsUrl(r.zsUrl);
+  if(r.zsMcpPath)zsCfg.mcpPath=r.zsMcpPath;
+  store.set('airZs',JSON.stringify(zsCfg));
   drawCfg();
+  if(!silent)toast('Đã đồng bộ đầy đủ dữ liệu tài khoản!','ok',2200);
 }
 
 
@@ -677,7 +679,7 @@ const copy=async(t,msg='Đã copy')=>{try{await navigator.clipboard.writeText(t)
 
 /* ================= Bridge Roblox Studio (ZeroScript-Free WebSocket) ================= */
 const ZS_REPO='https://github.com/sebattfg/ZeroScript-Free';
-let zsCfg={on:false,url:'ws://127.0.0.1:17613'};
+let zsCfg={on:false,url:'ws://127.0.0.1:17613',mcpPath:'room-mcp.js'};
 try{
   const saved=JSON.parse(store.get('airZs')||'{}');
   if(saved&&typeof saved==='object'){
@@ -879,7 +881,12 @@ async function renderPop(){
     on('addFrBtn',()=>{const n=$('addFrIn').value.trim();if(n){closePop();openUserProfile(n)}});
     on('addFrIn',e=>{if(e.key==='Enter')$('addFrBtn').click()},'keydown');
   }else if(popKind==='zs'){
-    const mcpSnippet=JSON.stringify({mcpServers:{ai_room:{command:'node',args:['room-mcp.js'],env:{ROOM_URL:hub||'http://localhost:8787',ROOM_USER:me,ROOM_PASS:'MAT_KHAU',ROOM_CODE:room||'MA_PHONG',ROOM_NAME:'ZeroScript'}}}},null,2);
+    const buildMcpJson=(pPath,pPass,pName,pRmPass)=>{
+      const env={ROOM_URL:hub||'http://localhost:8787',ROOM_USER:me,ROOM_PASS:pPass||'MAT_KHAU',ROOM_CODE:room||'MA_PHONG',ROOM_NAME:pName||'ZeroScript'};
+      if(pRmPass)env.ROOM_PASS_CODE=pRmPass;
+      return JSON.stringify({mcpServers:{ai_room:{command:'node',args:[pPath||'room-mcp.js'],env}}},null,2);
+    };
+    const initJson=buildMcpJson(zsCfg.mcpPath,'','ZeroScript','');
     el.innerHTML=`<h3>${ico('cube',16)} Bridge Roblox Studio</h3>
       <p class="sub">Kết nối <b>ZeroScript</b> để điều khiển Roblox Studio &amp; hiển thị chung GUI/Asset ngay trên phòng chat cho mọi người cùng xem.</p>
       <div class="note"><div class="nh"><span>Tải ZeroScript-Free (GitHub)</span></div><a href="${ZS_REPO}" target="_blank" rel="noopener noreferrer" style="color:#9fd8ff;word-break:break-all">${ZS_REPO} ${ico('ext',12)}</a></div>
@@ -889,7 +896,21 @@ async function renderPop(){
         <div class="item"><span class="zs-dot ${zsState.extOk&&zsState.studioOk?'ok':zsState.extOk||zsState.studioOk?'warn':''}"></span><div class="t"><b>Extension ZeroScript &amp; Roblox Studio MCP</b><small>${esc(zsState.reason)}</small></div></div>
         <button class="btn ${zsCfg.on?'d':''} w sm" id="zsToggleBtn" type="button">${zsCfg.on?'Tắt Bridge Roblox Studio':'Bật Bridge Roblox Studio'}</button>
       </div>
-      <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:12px">Cấu hình room-mcp.js cho ZeroScript config.json</summary><pre class="zs-pre" style="margin-top:6px">${esc(mcpSnippet)}</pre><button class="btn g xs" style="margin-top:5px" data-act="copyText" data-t="${esc(mcpSnippet)}" type="button">Copy JSON</button></details>`;
+      <details style="margin-top:8px" ${room?'open':''}><summary class="mut" style="cursor:pointer;font-size:12px">Tạo nhanh JSON cho ZeroScript config.json${room?' (Phòng '+esc(room)+')':''}</summary>
+        <div class="stack" style="margin-top:6px;gap:5px">
+          <input id="zsPathIn" value="${esc(zsCfg.mcpPath||'room-mcp.js')}" placeholder="Đường dẫn room-mcp.js (vd: C:\\...\\ai_room\\room-mcp.js)">
+          <div class="row" style="gap:5px;flex-wrap:nowrap"><input id="zsPassIn" type="password" placeholder="Mật khẩu tài khoản (để tự điền)"><input id="zsRmPassIn" type="password" placeholder="MK phòng (nếu có)"></div>
+        </div>
+        <pre class="zs-pre" id="zsJsonPre" style="margin-top:6px">${esc(initJson)}</pre>
+        <button class="btn g xs" id="zsCopyJson" style="margin-top:5px" type="button">Copy JSON đã điền sẵn</button>
+      </details>`;
+    const updJson=()=>{
+      zsCfg.mcpPath=$('zsPathIn').value.trim()||'room-mcp.js';
+      $('zsJsonPre').textContent=buildMcpJson(zsCfg.mcpPath,$('zsPassIn').value,'ZeroScript',$('zsRmPassIn').value);
+    };
+    ['zsPathIn','zsPassIn','zsRmPassIn'].forEach(id=>on(id,updJson,'input'));
+    on('zsPathIn',()=>saveZs(),'change');
+    on('zsCopyJson',()=>copy($('zsJsonPre').textContent,'Đã copy JSON ZeroScript!'));
     on('zsChkBtn',async()=>{zsCfg.url=$('zsUrlIn').value.trim()||'ws://127.0.0.1:17613';saveZs();await checkZeroScriptBridge(false)});
     on('zsToggleBtn',()=>{zsCfg.url=$('zsUrlIn').value.trim()||'ws://127.0.0.1:17613';saveZs();toggleZeroScript()});
   }else if(popKind==='share'){
@@ -1093,7 +1114,7 @@ function connectUserWs(){
     }else if(m.t==='friend_accepted'){
       toast(`${m.from} đã chấp nhận lời mời kết bạn!`,'ok',3500);
       if(popKind==='friends')renderPop();
-    }else if(m.t==='friend_update'||m.t==='block_update'){
+    }else if(m.t==='sync_update'){loadServerSync(true)}else if(m.t==='friend_update'||m.t==='block_update'){
       if(popKind==='friends')renderPop();
     }
   };
@@ -1111,7 +1132,7 @@ async function api(path,data={}){
 }
 async function online(h=hub){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),3500);const r=await fetch(h+'/health',{signal:c.signal,cache:'no-store'});clearTimeout(t);return r.ok}catch{return false}}
 const view=v=>{['closed','auth','app'].forEach(x=>{const e=$(x);e.classList.toggle('hide',x!==v);if(x===v){e.classList.remove('fade');void e.offsetWidth;e.classList.add('fade')}})};
-function clearAuth(){tok='';store.del('tok');store.del('me');if(userWs){userWs.close();userWs=null}}
+function clearAuth(){tok='';cfg={keys:[],agents:[]};store.del('tok');store.del('me');store.del('air');store.del('airOwner');store.del('airNotif');store.del('airZs');if(userWs){userWs.close();userWs=null}}
 function forceLogout(msg){if(!tok)return;clearAuth();leaveRoomLocal();view('auth');setAuthMode('login');if(msg)authMsg(msg)}
 function updMyHeader(){$('me').textContent=me;$('meAv').innerHTML=avHTML(me,myAv,'xs')}
 
@@ -2411,7 +2432,7 @@ on('msg',()=>setTimeout(closeMention,150),'blur');
 $('mention').addEventListener('mousedown',e=>e.preventDefault());
 on('eyeBtn',()=>{const k=$('kk');k.type=k.type==='password'?'text':'password'});
 on('kp',()=>{$('kn').placeholder='Tên key, vd: '+PV[$('kp').value]+' cá nhân'});
-on('addKeyBtn',addK);on('saveAiBtn',saveA);on('clrAiBtn',clrF);on('ak',fm,'change');on('addSkillBtn',()=>openSkillEditor(-1));
+on('syncNowBtn',()=>loadServerSync(false));on('addKeyBtn',addK);on('saveAiBtn',saveA);on('clrAiBtn',clrF);on('ak',fm,'change');on('addSkillBtn',()=>openSkillEditor(-1));
 on('allBtn',()=>{Object.keys(run).length?stopAll():bootAll()});
 on('kk',e=>{if(e.key==='Enter')addK()},'keydown');
 start();
