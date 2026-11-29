@@ -335,6 +335,32 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .adv-box[open] summary{margin-bottom:9px}
 .perm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:#0a1323;border:1px solid var(--line);font-size:12.5px;flex-wrap:wrap}
 .perm-chks{display:flex;gap:10px;flex-wrap:wrap}
+
+.wf-pill,.rev-ok,.rev-no,.pend-pill{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;padding:1px 6px;border-radius:99px;font-weight:600;margin-left:4px;vertical-align:middle}
+.wf-pill{background:#182746;color:#93c5fd;border:1px solid #2b4578}
+.rev-ok{background:#0e3326;color:#6ee7b7;border:1px solid #1c6048}
+.rev-no{background:#3d1820;color:#fca5a5;border:1px solid #6e2938}
+.pend-pill{background:#3d2c0f;color:#fcd34d;border:1px solid #755318}
+#modBanner{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;background:#1c1910;border-bottom:1px solid #4a3b18;color:#fde68a;font-size:12px}
+#modBanner.mute-on{background:#2b1218;border-bottom-color:#5c2432;color:#fecaca}
+#propBar{display:flex;flex-direction:column;gap:6px;padding:7px 12px;background:#111a2e;border-bottom:1px solid #24375c;max-height:175px;overflow-y:auto}
+.prop-card{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 9px;background:#0c1426;border:1px solid #2b4270;border-radius:10px;font-size:12px}
+.prop-card .pc-b{flex:1;min-width:160px}
+.web-ver{margin-top:8px;border:1px solid #223558;background:#0a1222;border-radius:10px;overflow:hidden;font-size:12px}
+.web-ver>summary{cursor:pointer;padding:6px 10px;color:#93c5fd;font-weight:600;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.web-ver>summary::-webkit-details-marker{display:none}
+.web-ver-body{padding:8px 10px;border-top:1px solid #1a2a47;display:flex;flex-direction:column;gap:8px}
+.web-sec-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
+.web-sec-h.src{color:#6ee7b7}.web-sec-h.inf{color:#93c5fd}.web-sec-h.unc{color:#fcd34d}
+.web-src{padding:6px 8px;background:#0f1a30;border:1px solid #1e3154;border-radius:8px;margin-bottom:5px}
+.web-src a{color:#7dd3fc;font-weight:600;text-decoration:none;word-break:break-all}
+.web-src a:hover{text-decoration:underline}
+.web-src p{margin:3px 0 0;color:#cbd5e1;font-size:11.5px;line-height:1.4}
+.dec-card{padding:9px 11px;background:#0c1527;border:1px solid #1e2e4d;border-radius:10px;margin-bottom:8px}
+.dec-card.sup{opacity:.68;border-style:dashed}
+.tab-mini{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.tab-mini .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+
 </style></head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="toasts" aria-live="polite"></div>
@@ -430,10 +456,14 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
             <div class="ti"><b id="rn">Phòng</b><span class="chip" id="rcode" data-act="copyCode" title="Bấm để copy mã"></span></div>
             <span id="conn" class="mut" style="font-size:12px"><span class="dot"></span><span class="ct">Đã kết nối</span></span>
             <button class="btn g sm" id="aiToggle" type="button"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> Bật AI</button>
+            <button class="btn g sm" id="decBtn" type="button" title="Sổ quyết định của phòng">Sổ QĐ <span id="decBadge" class="pill hide" style="margin-left:3px;padding:0 5px;font-size:10px">0</span></button>
+            <button class="btn g sm hide" id="modBtn" type="button" title="Kiểm duyệt & quản lý phòng">Kiểm duyệt</button>
             <button class="btn g sm" id="shareBtn" type="button">Chia sẻ</button>
             <button class="btn g sm" id="leaveBtn" type="button">Rời</button>
           </div>
           <div id="chanBar" class="hide"></div>
+          <div id="modBanner" class="hide"></div>
+          <div id="propBar" class="hide"></div>
           <div id="pinBar" class="hide"></div>
           <div id="msgs"></div>
           <button class="btn g sm hide" id="toBottom" type="button"><svg class="svg-ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg> Tin mới</button>
@@ -1103,8 +1133,11 @@ async function openUserProfile(target){
     else frBtn=`<button class="btn sm" id="upAdd" type="button">${ico('plus',13)} Kết bạn</button>`;
   }
   const invBtn=(room&&r.isFriend&&!r.blockedByMe&&!r.blockedMe)?`<button class="btn okb sm" id="upInv" type="button">Mời vào phòng</button>`:'';
-  const kickBtn=(room&&canRoom('kick')&&usersOn.includes(target))?`<button class="btn d sm" id="upKick" type="button">Mời ra khỏi phòng</button>`:'';
-  const blkBtn=r.blockedByMe?`<button class="btn g sm" id="upUnblk" type="button">Bỏ chặn</button>`:`<button class="btn d sm" id="upBlk" type="button">${ico('ban',13)} Chặn</button>`;
+  const isTargetOwner=roomInfo&&roomInfo.owner===target;
+  const kickBtn=(room&&canRoom('kick')&&!isTargetOwner&&usersOn.includes(target))?`<button class="btn d sm" id="upKick" type="button">Mời ra (Kick)</button>`:'';
+  const muteBtn=(room&&canRoom('mute')&&!isTargetOwner)?`<button class="btn g sm" id="upMute" type="button">Tắt tiếng (Mute)</button>`:'';
+  const banBtn=(room&&canRoom('ban')&&!isTargetOwner)?`<button class="btn d sm" id="upBan" type="button">Cấm phòng (Ban)</button>`:'';
+  const blkBtn=r.blockedByMe?`<button class="btn g sm" id="upUnblk" type="button">Bỏ chặn TK</button>`:`<button class="btn d sm" id="upBlk" type="button">${ico('ban',13)} Chặn TK</button>`;
   openModal(`
     <div class="row" style="gap:12px;margin-bottom:12px">
       ${avHTML(r.user,r.av,'lg')}
@@ -1114,7 +1147,7 @@ async function openUserProfile(target){
       </div>
     </div>
     ${r.blockedByMe?'<p>Khi chặn, cả hai bên không thể vào phòng hay đọc tin nhắn của nhau.</p>':''}
-    <div class="row" style="gap:7px">${frBtn}${invBtn}${kickBtn}${blkBtn}</div>
+    <div class="row" style="gap:7px">${frBtn}${invBtn}${kickBtn}${muteBtn}${banBtn}${blkBtn}</div>
     <div class="row end"><button class="btn g sm" id="upClose" type="button">Đóng</button></div>
   `);
   on('upClose',closeModal);
@@ -1122,7 +1155,9 @@ async function openUserProfile(target){
   if($('upAcc'))on('upAcc',async()=>{const x=await api('/api/friends/accept',{target});if(x.err)return toast(x.err,'bad');toast('Đã chấp nhận kết bạn','ok',2200);openUserProfile(target);loadFrCount()});
   if($('upUnfr'))on('upUnfr',async()=>{const x=await api('/api/friends/remove',{target});if(x.err)return toast(x.err,'bad');toast('Đã hủy kết bạn','ok',2000);openUserProfile(target)});
   if($('upInv'))on('upInv',async()=>{const x=await api('/api/rooms/invite',{room,target});if(x.err)return toast(x.err,'bad');toast('Đã gửi lời mời vào phòng cho '+target,'ok',2200);closeModal()});
-  if($('upKick'))on('upKick',async()=>{const x=await api('/api/rooms/kick',{room,target});if(x.err)return toast(x.err,'bad');toast('Đã mời '+target+' ra khỏi phòng','ok',2000);closeModal()});
+  if($('upKick'))on('upKick',async()=>{if(!await ask({title:`Mời ${target} ra khỏi phòng?`,text:'Người này vẫn có thể vào lại nếu có mã/mật khẩu (muốn chặn quay lại hãy dùng Cấm phòng).',ok:'Mời ra',danger:true}))return;const x=await api('/api/rooms/kick',{room,target});if(x.err)return toast(x.err,'bad');toast('Đã mời '+target+' ra khỏi phòng','ok',2000);closeModal()});
+  if($('upMute'))on('upMute',()=>openMuteModal(target));
+  if($('upBan'))on('upBan',()=>openBanModal(target));
   if($('upBlk'))on('upBlk',async()=>{
     if(!await ask({title:`Chặn ${target}?`,text:'Hai bạn sẽ không thể vào phòng hay đọc tin nhắn của nhau.',ok:'Chặn',danger:true}))return;
     const x=await api('/api/user/block',{target});if(x.err)return toast(x.err,'bad');
@@ -1357,7 +1392,61 @@ window.addEventListener('blur',()=>sendPresence());
 window.addEventListener('focus',()=>sendPresence());
 window.addEventListener('beforeunload',()=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify({t:'leave'}))}catch{}});
 
+let roomDecisions=[],roomProposals=[];
+const WF_LBL={propose:'Đề xuất',critique:'Phản biện',revise:'Sửa',finalize:'Chốt'};
+function updDecBadge(){
+  const b=$('decBadge');if(!b)return;
+  const n=roomDecisions.filter(d=>d.status==='active').length+roomProposals.filter(p=>p.kind==='decision').length;
+  b.textContent=n;b.classList.toggle('hide',!n);
+}
+function drawModBanner(){
+  const el=$('modBanner');if(!el)return;
+  const parts=[];let isMute=false;
+  const mt=roomInfo&&roomInfo.myMute;
+  if(mt&&mt.expiresAt>Date.now()){
+    isMute=true;
+    const sc=[mt.scopes?.chat&&'gửi tin',mt.scopes?.ai&&'gọi AI',mt.scopes?.upload&&'tải tệp'].filter(Boolean).join(', ');
+    parts.push(`<b>Đang bị tắt tiếng</b> [${sc}] · còn ${Math.max(1,Math.ceil((mt.expiresAt-Date.now())/60000))} phút${mt.reason?' · Lý do: '+esc(mt.reason):''}`);
+  }
+  const sm=roomInfo&&roomInfo.slowMode;
+  if(sm&&sm.enabled){
+    parts.push(`<b>Chế độ chậm</b>: ${sm.chatSec?sm.chatSec+'s/tin':''}${sm.chatSec&&sm.maxMentions?' · ':''}${sm.maxMentions?'tối đa '+sm.maxMentions+' @mention':''}`);
+  }
+  el.classList.toggle('hide',!parts.length);
+  el.classList.toggle('mute-on',isMute);
+  el.innerHTML=parts.join(' &nbsp;|&nbsp; ');
+}
+function drawProposals(){
+  const el=$('propBar');if(!el)return;
+  if(!roomProposals.length){el.classList.add('hide');el.innerHTML='';return}
+  el.classList.remove('hide');
+  el.innerHTML=roomProposals.map(pr=>{
+    if(pr.kind==='decision'){
+      return`<div class="prop-card"><div class="pc-b"><span class="pend-pill">AI đề xuất quyết định</span> <b>${esc(pr.title)}</b> <small class="mut">bởi ${esc(pr.by)}</small><div class="mut" style="margin-top:2px">${esc(pr.content.slice(0,160))}</div></div>
+        <button class="btn okb xs" data-act="decideProp" data-id="${esc(pr.id)}" data-ok="1" type="button">Xác nhận lưu</button>
+        <button class="btn g xs" data-act="decideProp" data-id="${esc(pr.id)}" data-ok="0" type="button">Từ chối</button></div>`;
+    }
+    const canAct=canRoom(pr.action);
+    return`<div class="prop-card"><div class="pc-b"><span class="pend-pill">AI đề xuất quản trị</span> <b>${esc(pr.action.toUpperCase())} ${esc(pr.target)}</b>${pr.duration?' ('+esc(pr.duration)+')':''} <small class="mut">bởi ${esc(pr.by)}</small>${pr.reason?`<div class="mut">Lý do: ${esc(pr.reason)}</div>`:''}</div>
+      ${canAct?`<button class="btn d xs" data-act="decideProp" data-id="${esc(pr.id)}" data-ok="1" type="button">Duyệt & Thực thi</button><button class="btn g xs" data-act="decideProp" data-id="${esc(pr.id)}" data-ok="0" type="button">Từ chối</button>`:`<span class="mut">Chờ người có quyền ${esc(pr.action)} duyệt</span>`}</div>`;
+  }).join('');
+}
+function renderWebVerify(m){
+  const srcs=Array.isArray(m.webSources)?m.webSources:[];
+  if(!m.webUsed&&!srcs.length)return'';
+  const hasReal=srcs.some(s=>s.url&&s.snippet);
+  return`<details class="web-ver"><summary><span>Bảng kiểm chứng nguồn web (${srcs.length} nguồn)</span><span>${hasReal?'Có trích dẫn':'Thiếu nguồn'}</span></summary>
+    <div class="web-ver-body">
+      <div><div class="web-sec-h src">1. Thông tin có nguồn (${srcs.length})</div>
+        ${srcs.length?srcs.map(s=>`<div class="web-src"><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title||s.url)} ↗</a>${s.snippet?`<p>“${esc(s.snippet)}”</p>`:'<p class="mut">(Công cụ web không trả về đoạn trích cho nguồn này)</p>'}</div>`).join(''):'<div class="mut">Công cụ web không trả về nguồn hợp lệ nào.</div>'}
+      </div>
+      <div><div class="web-sec-h inf">2. Suy luận của AI</div><div class="mut">Phần tổng hợp, giải thích hoặc kết luận trong câu trả lời phía trên là suy luận của AI dựa trên ngữ cảnh và các đoạn trích (nếu có).</div></div>
+      ${(m.webInsufficient||!hasReal)?`<div><div class="web-sec-h unc">3. Chưa kiểm chứng / Thiếu nguồn</div><div class="mut">Công cụ tìm kiếm/tải web chưa cung cấp đủ trích dẫn trực tiếp. Hãy mở liên kết nguồn hoặc kiểm tra lại trước khi sử dụng.</div></div>`:''}
+    </div></details>`;
+}
 function updRoomHeader(){
+  const mb=$('modBtn');if(mb)mb.classList.toggle('hide',!(roomInfo.isOwner||canRoom('edit')||canRoom('kick')||canRoom('mute')||canRoom('ban')||canRoom('audit')));
+  drawModBanner();
   $('rn').textContent=(roomInfo.title||'Phòng')+(roomInfo.hasPass?' [MK]':'')+(roomInfo.friendsOnly?' [Bạn bè]':'');
   $('rcode').textContent='Mã: '+room+' ⧉';
   document.title=(roomInfo.title||'Phòng')+' · AI Room';updStopBtn();
@@ -1387,6 +1476,7 @@ async function onClosed(code){
   if(code===4401)return forceLogout('Phiên đăng nhập đã hết hạn');
   if(code===4403){toast('Bạn không thể ở trong phòng này (đã bị chặn hoặc không có quyền).','bad',5500);leaveRoomLocal();return loadRooms()}
   if(code===4408){toast('Chủ phòng đã mời bạn ra khỏi phòng.','bad',5500);leaveRoomLocal();return loadRooms()}
+  if(code===4411){toast('Bạn đã bị cấm vào phòng này.','bad',6500);leaveRoomLocal();return loadRooms()}
   if(code===4410){toast('Tài khoản của bạn vừa vào phòng trên thiết bị/tab khác nên đã thoát phòng này.','info',5500);leaveRoomLocal();return loadRooms()}
   if(code===4404||code===4001){toast('Phòng đã bị xóa hoặc hết hạn.','bad',5500);leaveRoomLocal();return loadRooms()}
   if(code===4409){toast('Tên bị trùng trong phòng, không thể vào.','bad');return leaveRoomLocal()}
@@ -1400,7 +1490,7 @@ function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span clas
 function leaveRoomLocal(){
   leaving=true;stopAll();if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({t:'leave'}))}catch{}}if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
   $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
-  ags={};tks=[];pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
+  ags={};tks=[];roomDecisions=[];roomProposals=[];pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
 
@@ -1437,16 +1527,18 @@ function onWs(m){
   }else if(m.t==='denied'){
     toast(`AI “${m.agent}” ${m.perm==='friends'?'chỉ cho bạn bè của chủ AI dùng':'chỉ chủ AI được dùng'} (chủ: ${m.owner})`,'bad',4500);
   }else if(m.t==='room_meta'){
-    Object.assign(roomInfo,m);updRoomHeader();
+    Object.assign(roomInfo,m);updRoomHeader();drawModBanner();drawProposals();
+  }else if(m.t==='decision_warn'){
+    toast(m.text||'Cảnh báo tham khảo: có thể liên quan quyết định đã lưu.','info',6500);
   }else if(m.t==='note'){
     notes.push(m.n);updMail();toast(`${m.n.agent}: ${m.n.text}`,'bad',5500);if(popKind==='mail')renderPop();
   }else if(m.t==='state'){
-    ags=m.agents||{};tks=m.tasks||[];pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
+    ags=m.agents||{};tks=m.tasks||[];roomDecisions=m.decisions||[];roomProposals=m.proposals||[];pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
     $('tot').textContent=(m.total||0)+' token';
     Object.keys(ags).forEach(n=>aiSeen.add(n));
     for(const n of [...selectedAIs])if(!ags[n])selectedAIs.delete(n);
     if(activeChan.startsWith('task:')&&!tks.some(t=>'task:'+t.id===activeChan)){activeChan='general';renderChannelView(true)}
-    drawChanBar();drawSide();drawAiPick();drawPinned();refreshAv();refreshRoles();drawTyping();drawAiBtn();
+    drawChanBar();drawSide();drawAiPick();drawPinned();drawModBanner();drawProposals();updDecBadge();refreshAv();refreshRoles();drawTyping();drawAiBtn();
   }
 }
 const S=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}toast('Chưa kết nối tới phòng','bad',2200);return false};
@@ -1531,7 +1623,11 @@ function drawChanBar(){
   }
   const tid=+activeChan.slice(5),tk=tks.find(x=>x.id===tid);
   bar.classList.remove('hide');
-  bar.innerHTML=`<span class="pill acc">Ô việc #${tid}</span><div class="cb-ti"><b>${esc(tk?tk.title:'Việc #'+tid)}</b>${tk&&tk.role?` · <span class="mut">Vai trò: ${esc(tk.role)}</span>`:''}${tk?` · <span class="mut">${esc(tk.state)}${tk.who?' ('+esc(tk.who)+')':''}</span>`:''}</div><button class="btn g xs" data-act="openChan" data-ch="general" type="button" title="Thoát về Chat chung">✕ Thoát</button>`;
+  const wfTag=tk&&tk.workflow&&tk.workflow.enabled?`<span class="wf-pill">${esc(WF_LBL[tk.workflow.stage]||tk.workflow.stage)}</span>`:'';
+  const revTag=tk&&tk.review?`<span class="${tk.review.passed?'rev-ok':'rev-no'}" title="${esc(tk.review.reason||'')}">${tk.review.passed?'Đạt':'Chưa đạt'}</span>`:'';
+  const canApp=tk&&tk.state==='chờ duyệt'&&(tk.by===me||canRoom('edit'));
+  const appBtns=canApp?`<button class="btn okb xs" data-act="approveTask" data-id="${tid}" data-ok="1" type="button">Xác nhận xong</button><button class="btn g xs" data-act="approveTask" data-id="${tid}" data-ok="0" type="button">Yêu cầu sửa</button>`:'';
+  bar.innerHTML=`<span class="pill acc">Ô việc #${tid}</span><div class="cb-ti"><b>${esc(tk?tk.title:'Việc #'+tid)}</b>${wfTag}${revTag}${tk&&tk.role?` · <span class="mut">Vai trò: ${esc(tk.role)}</span>`:''}${tk?` · <span class="mut">${esc(tk.state)}${tk.who?' ('+esc(tk.who)+')':''}</span>`:''}</div>${appBtns}<button class="btn g xs" data-act="taskDetail" data-id="${tid}" type="button">Quy trình</button><button class="btn g xs" data-act="openChan" data-ch="general" type="button" title="Thoát về Chat chung">✕ Thoát</button>`;
   $('msg').placeholder=`Nhắn riêng trong ô việc #${tid}…`;
 }
 function openChannel(ch){
@@ -1569,7 +1665,7 @@ function addMsg(m,anim){
     const profAct=(!isAi&&!mine)?'userProfile':'';
     h+=`<div class="m ${mine?'mine':isAi?'bot':'other'} ${cont?'cont':''} ${anim?'in':''}" data-i="${i}" data-mid="${esc(m.id||'')}">${avHTML(m.from,av,'',profAct)}
       <div class="mb"><div class="mh"><b class="${profAct?'clickable':''}" ${profAct?`data-act="userProfile" data-u="${esc(m.from)}"`:''}>${esc(m.from)}</b>${isAi?`<span class="tag-ai">AI ${ico('check',10)}</span>`:''}${Array.isArray(m.toAIs)&&m.toAIs.length?`<span class="to-ai-pill" title="Gửi tới: ${esc(m.toAIs.map(x=>'@'+x).join(', '))}">→ ${esc(m.toAIs.map(x=>'@'+x).join(', '))}</span>`:''}<time>${fmtT(m.ts)}</time>${m.tokens?`<span class="tok-pill">${m.tokens.toLocaleString('vi-VN')} token</span>`:''}</div>
-      ${renderMsgImages(m.attachments)}${(m.text||(m.pasted&&m.pasted.length)||(m.thoughts&&m.thoughts.length)||(m.attachments&&m.attachments.some(a=>a.kind!=='image'))||(m.zsCards&&m.zsCards.length))?`<div class="bub">${renderThinkHTML(m.thoughts,false)}${renderPastedCards(m.pasted,i)}${md(m.text)}${renderAttachments(m.attachments)}${renderZsCards(m.zsCards)}<div class="macts">${m.id?`<button class="btn g xs" data-act="pinMsg" data-mid="${esc(m.id)}" type="button" title="Ghim">${ico('pin',12)}</button>`:''}<button class="btn g xs" data-act="copyMsg" type="button">Copy</button></div></div>`:''}</div></div>`;
+      ${renderMsgImages(m.attachments)}${(m.text||(m.pasted&&m.pasted.length)||(m.thoughts&&m.thoughts.length)||(m.attachments&&m.attachments.some(a=>a.kind!=='image'))||(m.zsCards&&m.zsCards.length))?`<div class="bub">${renderThinkHTML(m.thoughts,false)}${renderPastedCards(m.pasted,i)}${md(m.text)}${renderAttachments(m.attachments)}${renderZsCards(m.zsCards)}${renderWebVerify(m)}<div class="macts">${m.id?`<button class="btn g xs" data-act="pinMsg" data-mid="${esc(m.id)}" type="button" title="Ghim">${ico('pin',12)}</button>`:''}<button class="btn g xs" data-act="copyMsg" type="button">Copy</button></div></div>`:''}</div></div>`;
     last.from=m.from;last.ts=m.ts;
   }
   box.insertAdjacentHTML('beforeend',h);
@@ -1662,7 +1758,10 @@ function drawSide(){
   $('ag').innerHTML=names.map(n=>{const g=ags[n],cls=g.state==='đang làm'||g.busy?'work':g.state==='hết quota'?'bad':'';
     return`<div class="ai" data-act="mention" data-n="${esc(n)}" title="${esc(g.role||'Bấm để @'+n)}">${avHTML(n,g.av,'sm')}<div class="t"><b>${esc(n)}</b><small>${esc(g.owner)}${g.model?' · '+esc(g.model):''}${g.activeSkill?' · '+esc(g.activeSkill):(g.src==='zeroscript'?'':' · '+g.tokens+' token')}</small></div><span class="st ${cls}">${esc(g.busy&&g.state==='rảnh'?'đang nghĩ':g.state)}</span></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có AI. Bấm “Bật AI”.</div>';
   $('tk').innerHTML=tks.map(t=>{const ch='task:'+t.id,un=unreadByChan[ch]||0,onC=activeChan===ch;
-    return`<div class="task ${t.state==='xong'?'done':''} ${onC?'active':''}" data-act="openChan" data-ch="${ch}" title="Bấm để mở ô chat riêng của việc này"><span class="id">#${t.id}</span><div style="flex:1;min-width:0"><div class="tt" style="overflow-wrap:anywhere">${esc(t.title)}${un&&!onC?`<span class="task-unread">${un>9?'9+':un}</span>`:''}</div>${t.role?`<span class="role-tag">Vai trò: ${esc(t.role)}</span>`:''}<br><small class="mut">${esc(t.state)}${t.who?' · '+esc(t.who):''}</small></div><button class="tdel" data-act="delTask" data-id="${t.id}" title="Xóa việc" type="button">✕</button></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có việc</div>';
+    const wf=t.workflow&&t.workflow.enabled?`<span class="wf-pill">${esc(WF_LBL[t.workflow.stage]||t.workflow.stage)}</span>`:'';
+    const rv=t.review?`<span class="${t.review.passed?'rev-ok':'rev-no'}">${t.review.passed?'Đạt':'Chưa đạt'}</span>`:'';
+    const pd=t.state==='chờ duyệt'?'<span class="pend-pill">Chờ duyệt</span>':'';
+    return`<div class="task ${t.state==='xong'?'done':''} ${onC?'active':''}" data-act="openChan" data-ch="${ch}" title="Bấm để mở ô chat riêng của việc này"><span class="id">#${t.id}</span><div style="flex:1;min-width:0"><div class="tt" style="overflow-wrap:anywhere">${esc(t.title)}${un&&!onC?`<span class="task-unread">${un>9?'9+':un}</span>`:''}</div>${t.role?`<span class="role-tag">Vai trò: ${esc(t.role)}</span>`:''}${wf}${rv}${pd}<br><small class="mut">${esc(t.state)}${t.who?' · '+esc(t.who):''}</small></div><button class="tdel" data-act="taskDetail" data-id="${t.id}" title="Quy trình & Tiêu chí" type="button" style="opacity:.8">⚙</button><button class="tdel" data-act="delTask" data-id="${t.id}" title="Xóa việc" type="button">✕</button></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có việc</div>';
   $('us').innerHTML=usersOn.map(n=>{const st=userStates[n]||'on';const dotCls=st==='afk'?'idle':st==='off'?'off':'';const lbl=st==='afk'?'AFK':st==='off'?'Off':'On';return`<div class="ai" data-act="userProfile" data-u="${esc(n)}">${avHTML(n,userAvs[n]||(n===me?myAv:''),'sm')}<div class="t"><b>${esc(n)}</b>${n===me?'<small>bạn</small>':''}</div><span class="u-st ${st}"><span class="live ${dotCls}"></span>${lbl}</span></div>`}).join('');
 }
 
@@ -1951,21 +2050,31 @@ function parseRetryAfter(resp){
   const n=Number(v);if(!isNaN(n)&&n>=0)return n*1000;
   const dt=Date.parse(v);return isNaN(dt)?0:Math.max(0,dt-Date.now());
 }
+function parseRetryFromText(msg){
+  const s=String(msg||'').toLowerCase();
+  let m=s.match(/(?:try again|retry)\s+in\s+(?:(\d+)m)?(\d+(?:\.\d+)?)s/);
+  if(m){const sec=(Number(m[1]||0)*60)+Number(m[2]||0);if(sec>0&&sec<=65)return Math.ceil(sec*1000)+400}
+  m=s.match(/(?:try again|retry)\s+in\s+(\d+)ms/);
+  if(m){const ms=Number(m[1]||0);if(ms>0&&ms<=65000)return ms+300}
+  return 0;
+}
 function isHardQuotaErr(e){
-  const s=String(e&&e.message||'').toLowerCase();
-  return e&&e.status===429&&(/insufficient_quota|billing|quota.*exceeded|limit:s*0|daily|per.?day|exceeded your current quota/.test(s));
+  if(!e||e.status!==429)return false;
+  const s=String(e.message||'').toLowerCase().replace(/https?:\/\/\S+/g,'');
+  if(/(tokens per minute|requests per minute|\btpm\b|\brpm\b|per second)/.test(s)&&!/(per.?day|daily|\btpd\b|\brpd\b)/.test(s))return false;
+  return /insufficient_quota|quota.*exceeded|limit:\s*0|daily|per.?day|\btpd\b|\brpd\b|exceeded your current quota|credit balance|out of credits/.test(s);
 }
 function isInvalidModelErr(e){
   const s=String(e&&e.message||'').toLowerCase();
   return e&&(e.status===404||(e.status===400&&/model|not found|not supported|unknown/i.test(s)));
 }
-function trimHistForBudget(lines,maxChars=24000){
-  const out=[];let total=0;
-  for(let i=lines.length-1;i>=0;i--){
-    let ln=lines[i];
-    const recent=lines.length-1-i<6;
-    if(!recent&&ln.length>900)ln=ln.slice(0,900)+'… [đã rút gọn đoạn cũ]';
-    if(total+ln.length>maxChars&&out.length>=4)break;
+function trimHistForBudget(lines,maxChars=24000,maxLines=30,oldCap=900){
+  const slice=lines.slice(-maxLines),out=[];let total=0;
+  for(let i=slice.length-1;i>=0;i--){
+    let ln=slice[i];
+    const recent=slice.length-1-i<4;
+    if(!recent&&ln.length>oldCap)ln=ln.slice(0,oldCap)+'… [rút gọn]';
+    if(total+ln.length>maxChars&&out.length>=3)break;
     out.unshift(ln);total+=ln.length;
   }
   return out;
@@ -1988,7 +2097,7 @@ async function readSSE(resp,onData){
 const NO_TOOLS_MODELS=new Set();
 const initO=(ms,t)=>ms.push({role:'user',content:t});
 const OA=b=>({
-  models:k=>fj(b+'/models',{authorization:'Bearer '+k},0,k).then(j=>(j.data||[]).map(m=>m.id).filter(id=>!/\b(whisper|tts|embedding|embed|rerank|moderation|prompt-guard|llama-guard|dall-e|transcribe|speech)\b/i.test(id)).sort()),
+  models:k=>fj(b+'/models',{authorization:'Bearer '+k},0,k).then(j=>(j.data||[]).map(m=>m.id).filter(id=>!/\b(whisper|tts|orpheus|safeguard|embedding|embed|rerank|moderation|prompt-guard|llama-guard|dall-e|transcribe|speech)\b/i.test(id)).sort()),
   init:initO,
   addImages:(ms,imgs,label)=>ms.push({role:'user',content:[{type:'text',text:label},...imgs.map(im=>({type:'image_url',image_url:{url:`data:${im.mime};base64,${im.b64}`}}))]}),
   step:async(k,m,sys,ms,T,onDelta,sig,onThought=()=>{},thinkLvl='auto')=>{
@@ -2176,22 +2285,26 @@ async function generateImageBlob(a,mainKey,prompt,aspect){
 /* ---- Bộ công cụ cho AI ---- */
 const str={type:'string'},num={type:'number'};
 const TOOLS=[
- {name:'room_send',d:'Báo cáo kết quả hoặc nhắn vào Chat chung (general). Dùng khi đã làm xong việc hoặc trả lời chung.',p:{text:str},r:['text']},
- {name:'task_chat',d:'Nhắn tin, thảo luận hoặc lý luận với AI/người dùng trong ô chat RIÊNG của một công việc (theo taskId).',p:{taskId:num,text:str},r:['taskId','text']},
- {name:'task_add',d:'Thêm một việc mới vào bảng việc (kèm vai trò phù hợp).',p:{title:str,role:str},r:['title']},
- {name:'task_claim',d:'Nhận một việc chưa ai nhận (theo id) khớp với vai trò của bạn.',p:{id:num},r:['id']},
- {name:'task_done',d:'Đánh dấu việc của bạn đã xong (theo id).',p:{id:num},r:['id']},
- {name:'task_delete',d:'Xóa việc (CHỈ được xóa việc đã xong hoặc việc chưa ai nhận do chính bạn tạo; KHÔNG xóa việc AI khác đang làm).',p:{id:num},r:['id']},
- {name:'use_skill',d:'Nạp hướng dẫn chi tiết của một skill riêng đã được liệt kê cho bạn.',p:{name:str},r:['name'],skill:1},
- {name:'read_file',d:'Đọc nội dung file văn bản/code (.txt, .js, .py, .lua, .json, .md...) đã tải lên trong phòng theo fileId.',p:{fileId:str,offset:num,limit:num},r:['fileId']},
- {name:'zip_list',d:'Liệt kê danh sách file bên trong một file .zip đã tải lên theo fileId.',p:{fileId:str},r:['fileId']},
- {name:'zip_read',d:'Đọc một file văn bản/code cụ thể bên trong file .zip theo fileId và entryPath.',p:{fileId:str,entryPath:str},r:['fileId','entryPath']},
- {name:'inspect_media',d:'Xem nội dung ảnh hoặc trích khung hình video đã tải lên trong phòng theo fileId.',p:{fileId:str},r:['fileId']},
- {name:'generate_image',d:'Tạo một bức ảnh minh họa (KHÔNG tạo video) từ mô tả chi tiết và gửi trực tiếp vào phòng.',p:{prompt:str,aspect_ratio:str},r:['prompt'],img:1},
- {name:'roblox_studio',d:'Gọi công cụ Roblox Studio qua ZeroScript Bridge (đọc/sửa script, chạy Luau, xem Explorer, tạo asset) và chia sẻ thẻ kết quả cho cả phòng cùng xem.',p:{tool:str,args_json:str},r:['tool'],zs:1},
+ {name:'room_send',d:'Nhắn báo cáo ra Chat chung.',p:{text:str},r:['text'],hasTask:1},
+ {name:'task_chat',d:'Nhắn trong ô chat riêng của việc (taskId).',p:{taskId:num,text:str},r:['taskId','text'],hasTask:1},
+ {name:'task_add',d:'Thêm việc mới (title, role).',p:{title:str,role:str},r:['title']},
+ {name:'task_claim',d:'Nhận việc theo id.',p:{id:num},r:['id'],hasTask:1},
+ {name:'task_done',d:'Đánh dấu việc đã xong (id).',p:{id:num},r:['id'],hasTask:1},
+ {name:'task_delete',d:'Xóa việc (không xóa việc AI khác đang làm).',p:{id:num},r:['id'],hasTask:1},
+ {name:'use_skill',d:'Nạp hướng dẫn skill theo tên.',p:{name:str},r:['name'],skill:1},
+ {name:'read_file',d:'Đọc file văn bản/code theo fileId.',p:{fileId:str,offset:num,limit:num},r:['fileId'],needFile:1},
+ {name:'zip_list',d:'Xem danh sách file trong .zip (fileId).',p:{fileId:str},r:['fileId'],needZip:1},
+ {name:'zip_read',d:'Đọc file bên trong .zip (fileId, entryPath).',p:{fileId:str,entryPath:str},r:['fileId','entryPath'],needZip:1},
+ {name:'inspect_media',d:'Xem ảnh hoặc khung hình video (fileId).',p:{fileId:str},r:['fileId'],needMedia:1},
+ {name:'generate_image',d:'Tạo ảnh minh họa (chỉ ảnh) và gửi vào phòng.',p:{prompt:str,aspect_ratio:str},r:['prompt'],img:1},
+ {name:'roblox_studio',d:'Gọi công cụ Roblox Studio qua ZeroScript Bridge.',p:{tool:str,args_json:str},r:['tool'],zs:1},
  {name:'get_time',d:'Lấy ngày giờ hiện tại.',p:{}},
- {name:'web_fetch',d:'Tải một trang web (http/https) và trả về phần chữ.',p:{url:str},r:['url'],web:1},
- {name:'web_search',d:'Tìm trên web, trả về danh sách tiêu đề và liên kết.',p:{query:str},r:['query'],web:1}
+ {name:'web_fetch',d:'Đọc nội dung trang web (url).',p:{url:str},r:['url'],web:1},
+ {name:'web_search',d:'Tìm kiếm trên web (query).',p:{query:str},r:['query'],web:1},
+ {name:'task_review',d:'Đánh giá đầu ra ô việc khác theo tiêu chí (id, passed, reason).',p:{id:num,passed:{type:'boolean'},reason:str},r:['id','passed','reason'],hasTask:1},
+ {name:'task_workflow_step',d:'Cập nhật bước phản biện của việc (id, stage: propose/critique/revise/finalize, summary).',p:{id:num,stage:str,summary:str},r:['id','stage'],hasTask:1},
+ {name:'propose_decision',d:'Đề xuất lưu quyết định phòng (chờ người dùng xác nhận: title, content, reason, taskId).',p:{title:str,content:str,reason:str,taskId:num},r:['content']},
+ {name:'propose_mod_action',d:'Đề xuất thao tác quản trị (kick/mute/ban) chờ người có quyền duyệt, KHÔNG tự thực thi.',p:{action:str,target:str,duration:str,reason:str},r:['action','target','reason']}
 ];
 
 /* ================= Chạy AI trong trình duyệt ================= */
@@ -2243,34 +2356,29 @@ async function think(a,k,R){
 async function turn(a,k,R){
   const p=getP(k),ms=[];
   const enabledSkills=(a.skills||[]).filter(s=>s.enabled!==false);
-  const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||a.imgGen!==false)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on));
-  const peerList=Object.entries(R.peers||{}).filter(([n])=>n!==a.name).map(([n,g])=>`- @${n} [${g.state}]: vai trò="${g.role||'tự do'}"${g.skills&&g.skills.length?`, skills=[${g.skills.map(s=>s.name).join(', ')}]`:''}`).join('\n')||'(chỉ có mình bạn)';
-  const memberList=[...new Set([...(R.users||[]),...Object.keys(R.userGenders||{})])].map(u=>`${u} (${fmtGender(R.userGenders&&R.userGenders[u])})`).join(', ')||'(chưa rõ)';
-  const skCatalog=enabledSkills.length?`\nSkill riêng của bạn (gọi use_skill(name) để nạp hướng dẫn chi tiết khi phù hợp):\n`+enabledSkills.map(s=>`- ${s.name}: ${s.desc||'không có mô tả'}`).join('\n'):'';
-  const sys=`Bạn là ${a.name}, một AI trong phòng làm việc nhóm cùng người dùng và các AI khác. Vai trò của bạn: ${a.role||'trợ lý đa năng'}.${skCatalog}
+  const tightFree=(k.tier||'free')==='free'&&['groq','github','sambanova'].includes(k.provider);
+  const histLines=tightFree?trimHistForBudget(R.hist,4200,10,320):((k.tier||'free')==='free'?trimHistForBudget(R.hist,11000,18,600):trimHistForBudget(R.hist,24000,30,900));
+  const histJoined=histLines.join('\n');
+  const hasTasks=(R.tasks||[]).length>0;
+  const hasAtt=/fileId=/.test(histJoined);
+  const hasZip=hasAtt&&/\.zip|\bzip\b/i.test(histJoined);
+  const hasMedia=hasAtt&&/\b(image|video)\b/i.test(histJoined);
+  const imgK=cfg.keys.find(x=>x.id===a.imgKey)||k;
+  const canImg=a.imgGen!==false&&['gemini','openai','openrouter'].includes(imgK.provider);
+  const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasTasks)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia));
+  const peersArr=Object.entries(R.peers||{}).filter(([n])=>n!==a.name);
+  const peerList=peersArr.map(([n,g])=>`@${n}[${g.state}]${g.role?':'+g.role:''}${g.skills&&g.skills.length?`(${g.skills.map(s=>s.name).join(',')})`:''}`).join('; ');
+  const memberList=[...new Set([...(R.users||[]),...Object.keys(R.userGenders||{})])].map(u=>`${u}(${fmtGender(R.userGenders&&R.userGenders[u])})`).join(', ');
+  const skCatalog=enabledSkills.length?`\nSkill (gọi use_skill): `+enabledSkills.map(s=>`${s.name}${s.desc?': '+s.desc:''}`).join('; '):'';
+  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (tranh luận ngắn 2-4 câu, lượt còn lại: ${R.debateLeft})`:''}${hasTasks?'\nViệc chung: trao đổi từng việc trong task_chat(taskId), xong báo ra Chat chung bằng room_send, không xóa việc AI khác đang làm.':''}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
 
-Người dùng trong phòng (chỉ dùng để xưng hô tự nhiên; ai chọn Không tiết lộ thì xưng hô trung tính):
-${memberList}
-
-Các AI đồng đội đang có mặt trong phòng:
-${peerList}
-
-Quy tắc phối hợp, kênh chat & tiết kiệm token:
-1. Mỗi công việc có 1 Ô CHAT RIÊNG (task:<id>), còn Chat chung là nơi mặc định.
-   - Mọi trao đổi, phân chia, tranh luận/lý luận về 1 việc hãy dùng task_chat(taskId, text) trong ô việc đó.
-   - Khi làm xong việc (task_done), hãy báo cáo kết quả ngắn gọn ra Chat chung bằng room_send(text).
-2. Nhận diện vai trò/skill của nhau để phân chia công việc hợp lý (task_add kèm role, tự task_claim việc khớp vai trò, xong thì task_done).
-3. Tranh luận ngắn gọn (tối đa 2–4 câu/lượt) bằng @tên AI khác để đồng nhất phương án, KHÔNG cãi nhau kéo dài (lượt tranh luận tự động còn lại: ${R.debateLeft}).
-4. Nếu người dùng xen ngang thêm lời hoặc kêu dừng, ưu tiên tuyệt đối theo chỉ dẫn mới.
-5. KHÔNG xóa việc AI khác đang làm. Đọc tệp đính kèm bằng read_file / zip_list / zip_read / inspect_media. Trả lời súc tích, cùng ngôn ngữ với người nói.`;
-
-  const list=(R.tasks||[]).map(t=>`#${t.id} [${t.state}${t.who?' - '+t.who:''}]${t.role?' (Vai trò: '+t.role+')':''} ${t.title}`).join('\n')||'(chưa có)';
-  p.init(ms,`Bảng việc:\n${list}\n\nHội thoại gần đây:\n${trimHistForBudget(R.hist).join('\n')}\n\nLượt của bạn:`);
+  const list=hasTasks?(R.tasks||[]).map(t=>`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${t.role?'('+t.role+')':''} ${t.title}`).join('\n'):'';
+  p.init(ms,`${list?`Bảng việc:\n${list}\n\n`:''}Hội thoại gần đây:\n${histJoined}\n\nLượt của bạn:`);
 
   const myActiveTask=(R.tasks||[]).find(t=>t.who===a.name&&t.state==='đang làm');
   const replyChan=R.wakeChan&&R.wakeChan!=='general'?R.wakeChan:(myActiveTask?'task:'+myActiveTask.id:'general');
   const sid=rndId();
-  let usedSkill='',thoughtSteps=[],rawThought='',lastThSent=0,turnTokens=0;
+  let usedSkill='',thoughtSteps=[],rawThought='',lastThSent=0,turnTokens=0,turnWebSources=[],turnWebUsed=false,turnWebInsuf=false;
   const pushThought=(line,force=false)=>{
     if(line)thoughtSteps.push(String(line).slice(0,500));
     const now=Date.now();
@@ -2324,7 +2432,7 @@ Quy tắc phối hợp, kênh chat & tiết kiệm token:
               if(!RETRY_CODES.has(e.status)&&e.status)break;
               if(att<maxTry){
                 const backoff=Math.min(30000,(2**att)*1500+Math.random()*1200);
-                const delay=Math.max(backoff,e.retryAfter||0);
+                const delay=Math.max(backoff,e.retryAfter||0,parseRetryFromText(e.message));
                 pushThought(`Máy chủ bận (HTTP ${e.status||'mạng'}) trên ${curM}, thử lại lần ${att+1}/${maxTry} sau ${(delay/1000).toFixed(1)}s…`,true);
                 await waitAbort(delay,ac.signal);
               }else if(mi+1<modelChain.length){
@@ -2360,8 +2468,9 @@ Quy tắc phối hợp, kênh chat & tiết kiệm token:
     if(!o.calls.length){
       R.tx({t:'thought',streamId:sid,channel:replyChan,steps:[],done:true});
       if(o.text.trim()&&!R.stop){
-        if(streamedAny)R.tx({t:'stream',streamId:sid,channel:replyChan,text:o.text.trim(),thoughts:thoughtSteps,tokens:turnTokens,done:true});
-        else R.tx({t:'chat',channel:replyChan,text:o.text.trim(),thoughts:thoughtSteps,tokens:turnTokens});
+        const webMeta=turnWebUsed?{webUsed:true,webSources:turnWebSources.slice(0,12),webInsufficient:turnWebInsuf}:{};
+        if(streamedAny)R.tx({t:'stream',streamId:sid,channel:replyChan,text:o.text.trim(),thoughts:thoughtSteps,tokens:turnTokens,done:true,...webMeta});
+        else R.tx({t:'chat',channel:replyChan,text:o.text.trim(),thoughts:thoughtSteps,tokens:turnTokens,...webMeta});
       }else if(streamedAny){
         R.tx({t:'stream',streamId:sid,channel:replyChan,text:'',done:true});
       }
@@ -2399,7 +2508,11 @@ Quy tắc phối hợp, kênh chat & tiết kiệm token:
           else if(c.name==='task_chat'){R.tx({t:'chat',channel:'task:'+(+x.taskId),text:String(x.text||'')});out='đã gửi vào ô việc #'+x.taskId}
           else if(c.name==='task_add'){R.tx({t:'task_add',title:String(x.title||''),role:String(x.role||'')});out='đã thêm việc'}
           else if(c.name==='task_claim'){R.tx({t:'task_claim',id:+x.id});out='đã gửi yêu cầu nhận việc'}
-          else if(c.name==='task_done'){R.tx({t:'task_done',id:+x.id});out='đã báo xong'}
+          else if(c.name==='task_done'){R.tx({t:'task_done',id:+x.id,summary:String(x.summary||'')});out='đã gửi đề xuất hoàn tất, đang chờ người có quyền xác nhận nghiệm thu'}
+          else if(c.name==='task_review'){R.tx({t:'task_review',id:+x.id,passed:!!x.passed,reason:String(x.reason||'')});out='đã ghi nhận đánh giá nghiệm thu'}
+          else if(c.name==='task_workflow_step'){R.tx({t:'task_workflow',id:+x.id,stage:String(x.stage||''),summary:String(x.summary||'')});out='đã cập nhật bước quy trình'}
+          else if(c.name==='propose_decision'){R.tx({t:'propose_decision',title:String(x.title||''),content:String(x.content||''),reason:String(x.reason||''),taskId:+x.taskId||0,channel:replyChan});out='đã gửi đề xuất quyết định chờ thành viên xác nhận'}
+          else if(c.name==='propose_mod_action'){R.tx({t:'propose_mod_action',action:String(x.action||''),target:String(x.target||''),duration:String(x.duration||''),reason:String(x.reason||'')});out='đã tạo thẻ đề xuất quản trị chờ người có quyền duyệt'}
           else if(c.name==='task_delete'){R.tx({t:'task_delete',id:+x.id});out='đã gửi yêu cầu xóa việc (chỉ xóa nếu hợp lệ)'}
           else if(c.name==='roblox_studio'){
             let parsedArgs={};try{parsedArgs=x.args_json?JSON.parse(x.args_json):{}}catch{}
@@ -2418,8 +2531,8 @@ Quy tắc phối hợp, kênh chat & tiết kiệm token:
             out=(parsed.text||(parsed.imgs.length?'Đã chụp màn hình Roblox Studio và nạp ảnh vào ngữ cảnh quan sát.':'Đã thực thi thành công.')).slice(0,8000);
           }
           else if(c.name==='get_time'){out=new Date().toString()}
-          else if(c.name==='web_fetch'){const r=await api('/api/fetch',{url:String(x.url||'')});out=r.text||r.err||'(trống)'}
-          else if(c.name==='web_search'){const r=await api('/api/fetch',{q:String(x.query||'')});out=r.text||r.err||'(trống)'}
+          else if(c.name==='web_fetch'){turnWebUsed=true;const r=await api('/api/fetch',{url:String(x.url||'')});if(Array.isArray(r.sources))turnWebSources.push(...r.sources);if(r.insufficient)turnWebInsuf=true;out=r.text||r.err||'(trống)'}
+          else if(c.name==='web_search'){turnWebUsed=true;const r=await api('/api/fetch',{q:String(x.query||'')});if(Array.isArray(r.sources))turnWebSources.push(...r.sources);if(r.insufficient)turnWebInsuf=true;out=r.text||r.err||'(trống)'}
           else if(c.name==='use_skill'){
             const sk=enabledSkills.find(s=>s.name.toLowerCase()===String(x.name||'').trim().toLowerCase());
             if(!sk)out='Không tìm thấy skill: '+x.name;
@@ -2517,8 +2630,202 @@ const act={
   lm:d=>lm(+d.i),dk:d=>dk(+d.i),tg:d=>tg(+d.i),ed:d=>ed(+d.i),da:d=>da(+d.i),
   tgSk:d=>{curSkills[+d.i].enabled=!(curSkills[+d.i].enabled!==false)},
   edSk:d=>openSkillEditor(+d.i),
-  rmSk:d=>{curSkills.splice(+d.i,1);drawSkills()}
+  rmSk:d=>{curSkills.splice(+d.i,1);drawSkills()},
+  taskDetail:d=>openTaskModal(+d.id),
+  approveTask:d=>{const ok=d.ok==='1';const r=ok?'':(prompt('Ghi chú yêu cầu sửa (tuỳ chọn):')||'');S({t:'task_approve',id:+d.id,approve:ok,reason:r})},
+  decideProp:d=>{S({t:'proposal_decide',id:d.id,approve:d.ok==='1'})},
+  editDec:d=>openDecisionsModal(d.id),
+  modTab:d=>openModModal(d.tab),
+  unbanU:async d=>{const r=await api('/api/rooms/unban',{room,target:d.u});if(r.err)return toast(r.err,'bad');roomInfo.bans=r.bans||{};toast('Đã bỏ cấm '+d.u,'ok',2000);openModModal('bans')},
+  unmuteU:async d=>{const r=await api('/api/rooms/unmute',{room,target:d.u});if(r.err)return toast(r.err,'bad');roomInfo.mutes=r.mutes||{};toast('Đã gỡ mute '+d.u,'ok',2000);openModModal('bans')},
+  saveModPerm:async d=>{const u=d.u,perms={};document.querySelectorAll(`input[data-modu="${CSS.escape(u)}"]`).forEach(el=>{perms[el.dataset.modk]=el.checked});const r=await api('/api/rooms/perms',{room,target:u,perms});if(r.err)return toast(r.err,'bad');roomInfo.allPerms=r.allPerms||{};toast('Đã cập nhật quyền cho '+u,'ok',2000)}
 };
+
+/* ================= Pillar 1, 2, 4 Modals: Quy trình việc, Sổ quyết định, Kiểm duyệt ================= */
+function openTaskModal(tid){
+  const t=tks.find(x=>x.id===tid);if(!t)return toast('Không tìm thấy việc','bad');
+  const canEdit=t.by===me||canRoom('edit');
+  const wfOn=!!(t.workflow&&t.workflow.enabled);
+  const stg=(t.workflow&&t.workflow.stage)||'propose';
+  const hist=(t.workflow&&t.workflow.history)||[];
+  openModal(`<h3>Quy trình & Nghiệm thu — Việc #${t.id}</h3>
+    <div class="mut" style="font-size:12.5px;margin-bottom:8px"><b>${esc(t.title)}</b> · Trạng thái: <b>${esc(t.state)}</b>${t.who?' ('+esc(t.who)+')':''}</div>
+    ${t.review?`<div class="dec-card" style="margin-bottom:8px"><span class="${t.review.passed?'rev-ok':'rev-no'}">${t.review.passed?'Đạt tiêu chí':'Chưa đạt'}</span> <small class="mut">bởi ${esc(t.review.by)}</small><div style="margin-top:4px;font-size:12.5px">${esc(t.review.reason||'')}</div></div>`:''}
+    ${t.proposedDone?`<div class="dec-card" style="border-color:#755318"><span class="pend-pill">AI đề xuất hoàn tất</span> <small class="mut">bởi ${esc(t.proposedDone.by)}</small><div style="margin-top:4px;font-size:12.5px">${esc(t.proposedDone.summary||'Đề xuất nghiệm thu')}</div></div>`:''}
+    <div class="stack" style="gap:7px">
+      <label class="row" style="gap:6px;font-size:12.5px"><input id="tkWfOn" type="checkbox" ${wfOn?'checked':''} ${canEdit?'':'disabled'} style="width:auto"> Bật quy trình phản biện (Đề xuất → Phản biện → Sửa → Chốt)</label>
+      <label style="font-size:12px" class="mut">Bước hiện tại:
+        <select id="tkWfStg" ${canEdit?'':'disabled'} style="margin-top:3px">
+          <option value="propose" ${stg==='propose'?'selected':''}>1. Đề xuất</option>
+          <option value="critique" ${stg==='critique'?'selected':''}>2. Phản biện</option>
+          <option value="revise" ${stg==='revise'?'selected':''}>3. Sửa</option>
+          <option value="finalize" ${stg==='finalize'?'selected':''}>4. Chốt</option>
+        </select>
+      </label>
+      <label style="font-size:12px" class="mut">Tiêu chí nghiệm thu:
+        <textarea id="tkCrit" rows="3" maxlength="1000" ${canEdit?'':'readonly'} placeholder="VD: Không có lỗi cú pháp, chạy được trên mobile...">${esc(t.criteria||'')}</textarea>
+      </label>
+      ${hist.length?`<div style="max-height:110px;overflow-y:auto;font-size:11.5px;border:1px solid #1e2e4d;border-radius:8px;padding:6px 8px">${hist.slice().reverse().map(h=>`<div style="margin-bottom:4px"><b>${esc(WF_LBL[h.stage]||h.stage)}</b> · ${esc(h.by)} <span class="mut">(${fmtT(h.ts)})</span>${h.summary?': '+esc(h.summary):''}</div>`).join('')}</div>`:''}
+    </div>
+    <div class="row end" style="margin-top:10px;gap:6px">
+      ${(t.state==='chờ duyệt'&&canEdit)?`<button class="btn okb sm" id="tkAppOk" type="button">Xác nhận xong</button><button class="btn d sm" id="tkAppNo" type="button">Yêu cầu sửa</button>`:''}
+      ${canEdit?'<button class="btn sm" id="tkWfSave" type="button">Lưu quy trình</button>':''}
+      <button class="btn g sm" id="tkWfClose" type="button">Đóng</button>
+    </div>`);
+  on('tkWfClose',closeModal);
+  if($('tkWfSave'))on('tkWfSave',()=>{
+    S({t:'task_workflow',id:t.id,enabled:$('tkWfOn').checked,stage:$('tkWfOn').checked?$('tkWfStg').value:'',criteria:$('tkCrit').value});
+    toast('Đã cập nhật quy trình việc #'+t.id,'ok',2000);closeModal();
+  });
+  if($('tkAppOk'))on('tkAppOk',()=>{S({t:'task_approve',id:t.id,approve:true});closeModal()});
+  if($('tkAppNo'))on('tkAppNo',()=>{const r=prompt('Ghi chú yêu cầu sửa (tuỳ chọn):')||'';S({t:'task_approve',id:t.id,approve:false,reason:r});closeModal()});
+}
+
+function openDecisionsModal(editId=''){
+  const ed=editId?roomDecisions.find(d=>d.id===editId):null;
+  const pend=roomProposals.filter(p=>p.kind==='decision');
+  openModal(`<h3>Sổ quyết định của phòng (${roomDecisions.length})</h3>
+    ${pend.length?`<div style="margin-bottom:10px"><b style="font-size:12px;color:#fcd34d">Đề xuất từ AI chờ xác nhận (${pend.length})</b>${pend.map(pr=>`<div class="dec-card" style="border-color:#755318;margin-top:5px"><b>${esc(pr.title)}</b> <small class="mut">AI ${esc(pr.by)}</small><div style="font-size:12.5px;margin:4px 0">${esc(pr.content)}</div>${pr.reason?`<div class="mut" style="font-size:11.5px">Lý do: ${esc(pr.reason)}</div>`:''}<div class="row" style="margin-top:6px;gap:6px"><button class="btn okb xs" data-act="decideProp" data-id="${esc(pr.id)}" data-ok="1" type="button">Xác nhận lưu</button><button class="btn g xs" data-act="decideProp" data-id="${esc(pr.id)}" data-ok="0" type="button">Từ chối</button></div></div>`).join('')}</div>`:''}
+    <div class="stack" style="gap:6px;margin-bottom:12px;padding:9px;background:#0a1222;border:1px solid #1e2e4d;border-radius:10px">
+      <b style="font-size:12.5px">${ed?'Sửa quyết định '+esc(ed.id):'Thêm quyết định mới'}</b>
+      <input id="decTi" maxlength="140" value="${esc(ed?ed.title:'')}" placeholder="Tiêu đề ngắn…">
+      <textarea id="decCo" rows="3" maxlength="1500" placeholder="Nội dung quyết định…">${esc(ed?ed.content:'')}</textarea>
+      <input id="decRs" maxlength="500" value="${esc(ed?ed.reason:'')}" placeholder="Lý do / bối cảnh (tuỳ chọn)…">
+      <input id="decFu" maxlength="400" value="${esc(ed&&(ed.followUps||[]).join('; ')||'')}" placeholder="Việc cần theo dõi (ngăn cách bằng dấu ;)…">
+      <div class="row" style="gap:6px">
+        <select id="decSt" style="flex:1"><option value="active" ${!ed||ed.status==='active'?'selected':''}>Còn hiệu lực</option><option value="superseded" ${ed&&ed.status==='superseded'?'selected':''}>Đã thay thế</option></select>
+        <select id="decTk" style="flex:1"><option value="0">Liên kết ô việc (tuỳ chọn)</option>${tks.map(t=>`<option value="${t.id}" ${ed&&ed.taskId===t.id?'selected':''}>#${t.id} ${esc(t.title.slice(0,30))}</option>`).join('')}</select>
+      </div>
+      <div class="row end" style="gap:6px">${ed?'<button class="btn g xs" id="decCancelEd" type="button">Hủy sửa</button>':''}<button class="btn sm" id="decSaveBtn" type="button">${ed?'Cập nhật':'Lưu quyết định'}</button></div>
+    </div>
+    <div style="max-height:240px;overflow-y:auto">
+      ${roomDecisions.slice().reverse().map(d=>`<div class="dec-card ${d.status==='superseded'?'sup':''}">
+        <div class="row" style="justify-content:space-between;gap:6px">
+          <b>${esc(d.id)} · ${esc(d.title)}</b>
+          <span class="${d.status==='active'?'rev-ok':'pend-pill'}">${d.status==='active'?'Còn hiệu lực':'Đã thay thế'}</span>
+        </div>
+        <div style="font-size:12.5px;margin:4px 0;white-space:pre-wrap">${esc(d.content)}</div>
+        ${d.reason?`<div class="mut" style="font-size:11.5px">Lý do: ${esc(d.reason)}</div>`:''}
+        ${d.followUps&&d.followUps.length?`<div class="mut" style="font-size:11.5px">Theo dõi: ${d.followUps.map(esc).join(' · ')}</div>`:''}
+        <div class="row" style="justify-content:space-between;margin-top:5px;font-size:11px" class="mut">
+          <span>Xác nhận: <b>${esc(d.confirmedBy)}</b> · ${new Date(d.createdAt).toLocaleString('vi-VN')}</span>
+          <span class="row" style="gap:5px">
+            ${d.taskId?`<button class="link" data-act="openChan" data-ch="task:${d.taskId}" type="button">Mở việc #${d.taskId}</button>`:''}
+            ${(d.confirmedBy===me||canRoom('edit'))?`<button class="btn g xs" data-act="editDec" data-id="${esc(d.id)}" type="button">Sửa</button>`:''}
+          </span>
+        </div>
+      </div>`).join('')||'<div class="mut" style="font-size:12px">Chưa có quyết định nào được lưu.</div>'}
+    </div>
+    <div class="row end" style="margin-top:8px"><button class="btn g sm" id="decClose" type="button">Đóng</button></div>`);
+  on('decClose',closeModal);
+  if($('decCancelEd'))on('decCancelEd',()=>openDecisionsModal(''));
+  on('decSaveBtn',async()=>{
+    const body={room,id:ed?ed.id:'',title:$('decTi').value.trim(),content:$('decCo').value.trim(),reason:$('decRs').value.trim(),status:$('decSt').value,taskId:+$('decTk').value||0,followUps:$('decFu').value.split(';').map(x=>x.trim()).filter(Boolean)};
+    const r=await api('/api/rooms/decisions/save',body);
+    if(r.err)return toast(r.err,'bad');
+    roomDecisions=r.decisions||roomDecisions;updDecBadge();toast('Đã lưu quyết định','ok',2000);openDecisionsModal('');
+  });
+}
+
+function openMuteModal(target){
+  openModal(`<h3>Tắt tiếng (Mute) — ${esc(target)}</h3>
+    <div class="stack" style="gap:8px">
+      <label style="font-size:12px" class="mut">Thời hạn:
+        <select id="mtDur" style="margin-top:3px"><option value="5m">5 phút</option><option value="15m" selected>15 phút</option><option value="1h">1 giờ</option><option value="1d">1 ngày</option></select>
+      </label>
+      <div style="font-size:12.5px">Phạm vi hạn chế (người bị mute vẫn xem được phòng):
+        <label class="row" style="gap:6px;margin-top:4px"><input id="mtChat" type="checkbox" checked style="width:auto"> Chặn gửi tin nhắn</label>
+        <label class="row" style="gap:6px;margin-top:4px"><input id="mtAi" type="checkbox" checked style="width:auto"> Chặn gọi AI</label>
+        <label class="row" style="gap:6px;margin-top:4px"><input id="mtUp" type="checkbox" style="width:auto"> Chặn tải tệp lên</label>
+      </div>
+      <input id="mtReason" maxlength="200" placeholder="Lý do (tối đa 200 ký tự)…">
+    </div>
+    <div class="row end" style="margin-top:10px;gap:6px"><button class="btn g sm" id="mtNo" type="button">Hủy</button><button class="btn d sm" id="mtOk" type="button">Xác nhận Mute</button></div>`);
+  on('mtNo',closeModal);
+  on('mtOk',async()=>{
+    const r=await api('/api/rooms/mute',{room,target,duration:$('mtDur').value,scopes:{chat:$('mtChat').checked,ai:$('mtAi').checked,upload:$('mtUp').checked},reason:$('mtReason').value.trim()});
+    if(r.err)return toast(r.err,'bad');
+    toast('Đã tắt tiếng '+target,'ok',2200);closeModal();
+  });
+}
+
+function openBanModal(target){
+  openModal(`<h3>Cấm vào phòng (Ban) — ${esc(target)}</h3>
+    <p class="mut" style="font-size:12.5px">Người bị cấm sẽ bị đẩy ra ngay và bị chặn vào lại bằng cả WebSocket lẫn API cho đến khi hết hạn hoặc được bỏ cấm.</p>
+    <div class="stack" style="gap:8px">
+      <label style="font-size:12px" class="mut">Thời hạn:
+        <select id="bnDur" style="margin-top:3px"><option value="1h">1 giờ</option><option value="1d">1 ngày</option><option value="perm">Vĩnh viễn</option></select>
+      </label>
+      <input id="bnReason" maxlength="200" placeholder="Lý do cấm (tối đa 200 ký tự)…">
+    </div>
+    <div class="row end" style="margin-top:10px;gap:6px"><button class="btn g sm" id="bnNo" type="button">Hủy</button><button class="btn d sm" id="bnOk" type="button">Xác nhận Ban</button></div>`);
+  on('bnNo',closeModal);
+  on('bnOk',async()=>{
+    const r=await api('/api/rooms/ban',{room,target,duration:$('bnDur').value,reason:$('bnReason').value.trim()});
+    if(r.err)return toast(r.err,'bad');
+    toast('Đã cấm '+target+' vào phòng','ok',2200);closeModal();
+  });
+}
+
+async function openModModal(activeTab='bans'){
+  const tabs=[
+    {id:'bans',lbl:'Ban & Mute',show:canRoom('ban')||canRoom('mute')},
+    {id:'slow',lbl:'Slow Mode',show:canRoom('edit')},
+    {id:'perms',lbl:'Quyền Mod',show:!!roomInfo.isOwner},
+    {id:'log',lbl:'Nhật ký',show:canRoom('audit')}
+  ].filter(x=>x.show);
+  if(!tabs.length)return toast('Bạn không có quyền kiểm duyệt trong phòng này','bad');
+  if(!tabs.some(x=>x.id===activeTab))activeTab=tabs[0].id;
+
+  let body='';
+  if(activeTab==='bans'){
+    const bans=Object.entries(roomInfo.bans||{}),mutes=Object.entries(roomInfo.mutes||{});
+    body=`<div class="stack" style="gap:10px">
+      ${canRoom('ban')?`<div><b style="font-size:12.5px">Danh sách đang bị cấm (${bans.length})</b>
+        ${bans.length?bans.map(([u,b])=>`<div class="dec-card" style="margin-top:5px"><div class="row" style="justify-content:space-between"><b>${esc(u)}</b><button class="btn g xs" data-act="unbanU" data-u="${esc(u)}" type="button">Bỏ cấm</button></div><small class="mut">${b.expiresAt?'Hết hạn: '+new Date(b.expiresAt).toLocaleString('vi-VN'):'Vĩnh viễn'} · bởi ${esc(b.by)}${b.reason?' · '+esc(b.reason):''}</small></div>`).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Không có ai đang bị cấm.</div>'}</div>`:''}
+      ${canRoom('mute')?`<div><b style="font-size:12.5px">Danh sách đang bị tắt tiếng (${mutes.length})</b>
+        ${mutes.length?mutes.map(([u,mt])=>{const sc=[mt.scopes?.chat&&'tin',mt.scopes?.ai&&'AI',mt.scopes?.upload&&'tệp'].filter(Boolean).join(', ');return`<div class="dec-card" style="margin-top:5px"><div class="row" style="justify-content:space-between"><b>${esc(u)}</b><button class="btn g xs" data-act="unmuteU" data-u="${esc(u)}" type="button">Gỡ mute</button></div><small class="mut">Phạm vi: [${sc}] · Hết hạn: ${new Date(mt.expiresAt).toLocaleString('vi-VN')} · bởi ${esc(mt.by)}${mt.reason?' · '+esc(mt.reason):''}</small></div>`}).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Không có ai đang bị mute.</div>'}</div>`:''}
+      <div class="mut" style="font-size:11.5px">Mẹo: Bấm vào tên thành viên ở danh sách “Đang online” để Kick, Mute hoặc Ban nhanh.</div>
+    </div>`;
+  }else if(activeTab==='slow'){
+    const sm=roomInfo.slowMode||{enabled:false,chatSec:0,maxMentions:0};
+    body=`<div class="stack" style="gap:8px">
+      <label class="row" style="gap:6px;font-size:13px"><input id="smOn" type="checkbox" ${sm.enabled?'checked':''} style="width:auto"> Bật chế độ chậm (Slow Mode)</label>
+      <label style="font-size:12px" class="mut">Giãn cách giữa các tin nhắn (0–300 giây, 0 = không giới hạn):<input id="smSec" type="number" min="0" max="300" value="${sm.chatSec||0}" style="margin-top:3px"></label>
+      <label style="font-size:12px" class="mut">Tối đa lượt @mention / chọn AI mỗi tin (0–10, 0 = không giới hạn):<input id="smMn" type="number" min="0" max="10" value="${sm.maxMentions||0}" style="margin-top:3px"></label>
+      <div class="row end"><button class="btn sm" id="smSave" type="button">Lưu Slow Mode</button></div>
+    </div>`;
+  }else if(activeTab==='perms'){
+    const allP=roomInfo.allPerms||{};
+    const cand=[...new Set([...usersOn.filter(u=>u!==me),...Object.keys(allP)])];
+    const pNames=[['edit','Sửa phòng'],['stop','Dừng AI'],['kick','Kick'],['mute','Mute'],['ban','Ban'],['audit','Xem nhật ký']];
+    body=`<div class="stack" style="gap:8px">
+      <div class="mut" style="font-size:12px">Các quyền tách biệt hoàn toàn (có quyền Kick không tự có quyền Ban/Mute). Chỉ chủ phòng quản lý được.</div>
+      ${cand.length?cand.map(u=>{const up=allP[u]||{};return`<div class="dec-card"><b>${esc(u)}</b><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${pNames.map(([k,lb])=>`<label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-modu="${esc(u)}" data-modk="${k}" ${up[k]?'checked':''} style="width:auto"> ${lb}</label>`).join('')}</div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveModPerm" data-u="${esc(u)}" type="button">Lưu quyền</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px">Chưa có thành viên khác trong phòng.</div>'}
+    </div>`;
+  }else if(activeTab==='log'){
+    body='<div id="modLogBox" class="mut" style="font-size:12px">Đang tải nhật ký kiểm duyệt…</div>';
+  }
+
+  openModal(`<h3>Kiểm duyệt & Quản lý phòng</h3>
+    <div class="tab-mini">${tabs.map(t=>`<button class="btn g xs ${t.id===activeTab?'on':''}" data-act="modTab" data-tab="${t.id}" type="button">${t.lbl}</button>`).join('')}</div>
+    <div style="max-height:330px;overflow-y:auto">${body}</div>
+    <div class="row end" style="margin-top:10px"><button class="btn g sm" id="modClose" type="button">Đóng</button></div>`);
+  on('modClose',closeModal);
+  if($('smSave'))on('smSave',async()=>{
+    const r=await api('/api/rooms/update',{room,slowMode:{enabled:$('smOn').checked,chatSec:+$('smSec').value||0,maxMentions:+$('smMn').value||0}});
+    if(r.err)return toast(r.err,'bad');
+    Object.assign(roomInfo,r);drawModBanner();toast('Đã lưu Slow Mode','ok',2000);
+  });
+  if(activeTab==='log'){
+    const r=await api('/api/rooms/modlog',{room});
+    const box=$('modLogBox');if(!box)return;
+    if(r.err){box.textContent=r.err;return}
+    const list=r.log||[];
+    box.innerHTML=list.length?list.map(x=>`<div class="dec-card" style="padding:6px 8px;margin-bottom:5px"><b>${esc(x.action.toUpperCase())}</b> · ${esc(x.by)} → <b>${esc(x.target)}</b> <span class="mut">(${new Date(x.ts).toLocaleString('vi-VN')})</span>${x.detail?`<div class="mut">${esc(x.detail)}</div>`:''}${x.reason?`<div>Lý do: ${esc(x.reason)}</div>`:''}</div>`).join(''):'Chưa có nhật ký kiểm duyệt nào.';
+  }
+}
+
 document.addEventListener('change',e=>{
   const b=e.target.closest('[data-act="chgTier"]');if(!b)return;
   const k=cfg.keys[+b.dataset.i];if(!k)return;
@@ -2539,7 +2846,7 @@ on('resetPass',e=>{if(e.key==='Enter'&&!e.isComposing)resetPassword()},'keydown'
 on('tabRoom',()=>tab('room'));on('tabCfg',()=>tab('cfg'));
 on('zsBtn',()=>{openPop('zs');checkZeroScriptBridge(false)});on('friendsBtn',()=>openPop('friends'));on('mailBtn',()=>openPop('mail'));on('invBtn',()=>openPop('inv'));on('profileBtn',()=>openProfileSettings('profile'));on('outBtn',doLogout);
 on('mkBtn',mk);on('jnBtn',jn);on('code',e=>{if(e.key==='Enter'&&!e.isComposing)jn()},'keydown');on('refreshRooms',loadRooms);
-on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
+on('decBtn',()=>openDecisionsModal(''));on('modBtn',()=>openModModal('bans'));on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
 function setSide(open){
   const s=$('side'),bg=$('sideBg');if(!s)return;
   const onState=open===undefined?!s.classList.contains('open'):!!open;
