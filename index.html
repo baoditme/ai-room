@@ -218,7 +218,15 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .hint{font-size:11px;color:var(--mut);margin-top:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #mention{position:absolute;left:max(12px,calc((100% - 860px)/2));bottom:74px;min-width:190px;max-width:300px;background:#101a2d;border:1px solid #2c3d5c;border-radius:11px;padding:4px;box-shadow:var(--sh);animation:pop .15s;z-index:5}
 #mention div{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:7px;cursor:pointer}#mention div.on,#mention div:hover{background:#1f2f4e}
-#toBottom{position:absolute;right:18px;bottom:118px;z-index:4;animation:pop .18s}
+#toBottom{position:absolute;right:18px;bottom:102px;z-index:8;width:42px;height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(16,26,45,.95);border:1.5px solid #355084;color:#e2e8f0;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translate3d(0,32px,0) scale(.82);transition:transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease;will-change:transform,opacity}
+#toBottom.show{opacity:1;pointer-events:auto;transform:translate3d(0,0,0) scale(1)}
+#toBottom:hover{background:#1b2d4f;border-color:#6c8cff;color:#fff}
+#toBottom .tb-cnt{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#toBottom .tb-cnt.hide{display:none}
+@keyframes jumpHit{0%{box-shadow:0 0 0 0 rgba(250,204,21,.75);background:rgba(250,204,21,.22)}55%{box-shadow:0 0 0 10px rgba(250,204,21,0);background:rgba(250,204,21,.12)}100%{box-shadow:0 0 0 0 rgba(250,204,21,0)}}
+.m.jump-hit .bub{border-color:#facc15 !important;animation:jumpHit 1.4s ease-out 2}
+.arrived-pill{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;background:#3d2f0a;color:#fde047;border:1px solid #856312;margin-left:4px}
+.tag-toast{border-color:#f59e0b !important;background:rgba(24,20,12,.97) !important;flex-direction:column;gap:6px}
 .empty-chat{margin:auto;text-align:center;color:var(--mut);padding:34px 10px}
 .empty-chat b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
 
@@ -476,7 +484,11 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
           <div class="card"><h3><span>AI trong phòng</span><span id="tot">0 token</span></h3><div id="ag"></div></div>
           <div class="card">
             <button class="chan-btn on" id="genChanBtn" data-act="openChan" data-ch="general" type="button"><span><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="grow">Chat chung</span><span class="task-unread hide" id="genUnread">0</span></button>
-            <h3><span>Công việc (bấm để mở chat riêng)</span></h3>
+            <h3><span>Công việc (bấm mở chat riêng)</span></h3>
+            <div id="tkQueueBar" class="row hide" style="justify-content:space-between;gap:5px;margin-bottom:6px;font-size:11.5px">
+              <label class="row" style="gap:4px;cursor:pointer"><input id="autoQueueChk" type="checkbox" style="width:auto"> Tự nhận việc tiếp</label>
+              <button class="btn g xs" id="dispatchTasksBtn" type="button" title="Tự chia việc trống cho các AI đang rảnh">Phân việc trống</button>
+            </div>
             <div id="tk"></div>
             <div class="stack" style="margin-top:8px;gap:5px">
               <input id="nt" placeholder="Tên việc mới…" maxlength="200">
@@ -506,7 +518,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
           <div id="propBar" class="hide"></div>
           <div id="pinBar" class="hide"></div>
           <div id="msgs"></div>
-          <button class="btn g sm hide" id="toBottom" type="button"><svg class="svg-ic" style="width:13px;height:13px" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg> Tin mới</button>
+          <button id="toBottom" type="button" title="Xuống tin nhắn mới nhất"><svg class="svg-ic" style="width:19px;height:19px" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg><span class="tb-cnt hide" id="tbCnt">0</span></button>
           <div id="typing"></div>
           <div class="comp">
             <div id="mention" class="hide"></div>
@@ -1519,7 +1531,7 @@ function renderWebVerify(m){
     </div></details>`;
 }
 function updRoomHeader(){
-  const mb=$('modBtn');if(mb)mb.classList.toggle('hide',!(roomInfo.isOwner||canRoom('edit')||canRoom('kick')||canRoom('mute')||canRoom('ban')||canRoom('audit')||canRoom('poll')));const pb=$('pollBtn');if(pb)pb.classList.toggle('hide',!canRoom('poll'));
+  const mb=$('modBtn');if(mb)mb.classList.toggle('hide',!(roomInfo.isOwner||canRoom('edit')||canRoom('kick')||canRoom('mute')||canRoom('ban')||canRoom('audit')||canRoom('poll')));const pb=$('pollBtn');if(pb)pb.classList.toggle('hide',!canRoom('poll'));const qb=$('tkQueueBar');if(qb){qb.classList.toggle('hide',!canRoom('edit'));if($('autoQueueChk'))$('autoQueueChk').checked=!!roomInfo.autoQueue}
   drawModBanner();
   $('rn').textContent=(roomInfo.title||'Phòng')+(roomInfo.hasPass?' [MK]':'')+(roomInfo.friendsOnly?' [Bạn bè]':'');
   $('rcode').textContent='Mã: '+room+' ⧉';
@@ -1585,8 +1597,8 @@ function onWs(m){
       const isAi=!!m.isAi||!!ags[m.from];
       const taggedMe=me&&new RegExp('@'+me.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\d_-])','iu').test(m.text||'');
       if(taggedMe){
-        pushSysNotif('human',`${m.from} đã nhắc đến bạn`,(m.text||'').slice(0,120),{room});
-        if(ch!==activeChan)toast(`${m.from} đã nhắc đến bạn trong ${ch==='general'?'Chat chung':'Ô việc #'+ch.slice(5)}`,'info',4500);
+        pushSysNotif('human',`${m.from} đã tag bạn`,(m.text||'').slice(0,120),{room});
+        showTagToast(m.from,m.text||'',m.id||'',ch);
       }else if(isAi)pushSysNotif('ai',`${m.from} đã trả lời xong`,(m.text||'Đã gửi tệp đính kèm').slice(0,120),{room});
       else pushSysNotif('human',`${m.from} nhắn trong ${roomInfo.title||room}`,(m.text||'Đã gửi tệp đính kèm').slice(0,120),{room});
     }
@@ -1635,7 +1647,14 @@ function fmt(s){
   s=s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>');
   s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
   s=s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
+  const knownNames=[...new Set([...Object.keys(ags||{}),...(usersOn||[]),me,...Object.keys(userAvs||{})].filter(Boolean))].sort((a,b)=>b.length-a.length);
+  if(knownNames.length){
+    const escR=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const mnRe=new RegExp('(^|[\\s>])@('+knownNames.map(escR).join('|')+')(?![\\p{L}\\d_-])','giu');
+    s=s.replace(mnRe,(_,pre,nm)=>{codes.push('<span class="mn">@'+nm+'</span>');return pre+'\u0001'+(codes.length-1)+'\u0001'});
+  }
   s=s.replace(/(^|[\s>])@([\p{L}\d_-]+)/gu,'$1<span class="mn">@$2</span>');
+  s=s.replace(/\u0001(\d+)\u0001/g,(_,i)=>codes[i]);
   return s.replace(/\u0000(\d+)\u0000/g,(_,i)=>`<code>${codes[i]}</code>`);
 }
 function md(src){
@@ -1725,12 +1744,12 @@ function renderChannelView(instant=true){
   }
   scrollEnd(instant);
 }
-function resetChat(){chatLog=[];last={from:null,ts:0,day:''};unseen=0;streamEls={};$('toBottom').classList.add('hide');
+function resetChat(){chatLog=[];last={from:null,ts:0,day:''};unseen=0;streamEls={};updToBottom(false);
   const emptyTitle=activeChan==='general'?'Chat chung đang trống':'Ô chat riêng của việc này đang trống';
   const emptySub=activeChan==='general'?'Chọn AI ở thanh dưới hoặc gõ <span class="mn">@tên</span> để bắt đầu.':'Bạn và các AI làm việc này có thể trao đổi, lý luận trực tiếp tại đây.';
   $('msgs').innerHTML=`<div class="empty-chat" id="emptyChat"><b>${emptyTitle}</b>${emptySub}</div>`}
 const nearBottom=()=>{const b=$('msgs');return b.scrollHeight-b.scrollTop-b.clientHeight<140};
-const scrollEnd=instant=>{const b=$('msgs');if(instant){b.style.scrollBehavior='auto';b.scrollTop=b.scrollHeight;b.style.scrollBehavior=''}else b.scrollTop=b.scrollHeight;unseen=0;$('toBottom').classList.add('hide')};
+const scrollEnd=instant=>{const b=$('msgs');if(instant){b.style.scrollBehavior='auto';b.scrollTop=b.scrollHeight;b.style.scrollBehavior=''}else b.scrollTop=b.scrollHeight;unseen=0;updToBottom(false)};
 
 function addMsg(m,anim){
   const box=$('msgs'),stick=nearBottom()||!anim,e=$('emptyChat');if(e)e.remove();
@@ -1752,7 +1771,7 @@ function addMsg(m,anim){
     last.from=m.from;last.ts=m.ts;
   }
   box.insertAdjacentHTML('beforeend',h);
-  if(stick)scrollEnd(!anim);else{unseen++;$('toBottom').innerHTML=`${ico('down',13)} ${unseen} tin mới`;$('toBottom').classList.remove('hide')}
+  if(stick)scrollEnd(!anim);else{unseen++;updToBottom(true)}
 }
 
 function renderLiveStreamEl(sid,from,text,steps,ts){
@@ -1818,7 +1837,9 @@ function onStreamMsg(m){
       allMsgs.push(m.msg);if(allMsgs.length>500)allMsgs.shift();
       if(ch===activeChan)addMsg(m.msg,false);
       else{unreadByChan[ch]=(unreadByChan[ch]||0)+1;drawChanBar();drawSide()}
-      pushSysNotif('ai',`${m.from} đã trả lời xong`,(m.msg.text||'').slice(0,120),{room});
+      const stTagged=me&&new RegExp('@'+me.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\d_-])','iu').test(m.msg.text||'');
+      if(stTagged){pushSysNotif('human',`${m.from} đã tag bạn`,(m.msg.text||'').slice(0,120),{room});showTagToast(m.from,m.msg.text||'',m.msg.id||'',ch)}
+      else pushSysNotif('ai',`${m.from} đã trả lời xong`,(m.msg.text||'').slice(0,120),{room});
     }
     return;
   }
@@ -1844,7 +1865,9 @@ function drawSide(){
     const wf=t.workflow&&t.workflow.enabled?`<span class="wf-pill">${esc(WF_LBL[t.workflow.stage]||t.workflow.stage)}</span>`:'';
     const rv=t.review?`<span class="${t.review.passed?'rev-ok':'rev-no'}">${t.review.passed?'Đạt':'Chưa đạt'}</span>`:'';
     const pd=t.state==='chờ duyệt'?'<span class="pend-pill">Chờ duyệt</span>':'';
-    return`<div class="task ${t.state==='xong'?'done':''} ${onC?'active':''}" data-act="openChan" data-ch="${ch}" title="Bấm để mở ô chat riêng của việc này"><span class="id">#${t.id}</span><div style="flex:1;min-width:0"><div class="tt" style="overflow-wrap:anywhere">${esc(t.title)}${un&&!onC?`<span class="task-unread">${un>9?'9+':un}</span>`:''}</div>${t.role?`<span class="role-tag">Vai trò: ${esc(t.role)}</span>`:''}${wf}${rv}${pd}<br><small class="mut">${esc(t.state)}${t.who?' · '+esc(t.who):''}</small></div><button class="tdel" data-act="taskDetail" data-id="${t.id}" title="Quy trình & Tiêu chí" type="button" style="opacity:.8">⚙</button><button class="tdel" data-act="delTask" data-id="${t.id}" title="Xóa việc" type="button">✕</button></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có việc</div>';
+    const unDeps=(t.dependsOn||[]).filter(id=>{const d=tks.find(x=>x.id===id);return d&&d.state!=='xong'});
+    const depTag=unDeps.length?`<span class="pend-pill" title="Chờ hoàn thành việc #${unDeps.join(', #')}">Chờ #${unDeps.join(',#')}</span>`:'';
+    return`<div class="task ${t.state==='xong'?'done':''} ${onC?'active':''}" data-act="openChan" data-ch="${ch}" title="Bấm để mở ô chat riêng của việc này"><span class="id">#${t.id}</span><div style="flex:1;min-width:0"><div class="tt" style="overflow-wrap:anywhere">${esc(t.title)}${un&&!onC?`<span class="task-unread">${un>9?'9+':un}</span>`:''}</div>${t.role?`<span class="role-tag">Vai trò: ${esc(t.role)}</span>`:''}${wf}${rv}${pd}${depTag}<br><small class="mut">${esc(t.state)}${t.who?' · '+esc(t.who):''}</small></div><button class="tdel" data-act="taskDetail" data-id="${t.id}" title="Quy trình & Tiêu chí" type="button" style="opacity:.8">⚙</button><button class="tdel" data-act="delTask" data-id="${t.id}" title="Xóa việc" type="button">✕</button></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có việc</div>';
   $('us').innerHTML=usersOn.map(n=>{const st=userStates[n]||'on';const dotCls=st==='afk'?'idle':st==='off'?'off':'';const lbl=st==='afk'?'AFK':st==='off'?'Off':'On';return`<div class="ai" data-act="userProfile" data-u="${esc(n)}">${avHTML(n,userAvs[n]||(n===me?myAv:''),'sm')}<div class="t"><b>${esc(n)}</b>${n===me?'<small>bạn</small>':''}</div><span class="u-st ${st}"><span class="live ${dotCls}"></span>${lbl}</span></div>`}).join('');
 }
 
@@ -1956,11 +1979,11 @@ const mention=n=>{const t=$('msg');t.value+=(t.value&&!/\s$/.test(t.value)?' ':'
 /* gợi ý @ */
 let mn={open:false,items:[],idx:0,start:0};
 function updateMention(){
-  const t=$('msg'),before=t.value.slice(0,t.selectionStart),m=before.match(/(^|\s)@([\p{L}\d_-]*)$/u);
+  const t=$('msg'),before=t.value.slice(0,t.selectionStart),m=before.match(/(^|\s)@([\p{L}\d_ -]{0,32})$/u);
   if(!m)return closeMention();
-  const q=m[2].toLowerCase();
-  const aiItems=Object.keys(ags).filter(n=>n.toLowerCase().startsWith(q));
-  const userItems=usersOn.filter(u=>u!==me&&!ags[u]&&u.toLowerCase().startsWith(q));
+  const q=m[2].toLowerCase().trimStart();
+  const aiItems=Object.keys(ags).filter(n=>n.toLowerCase().includes(q));
+  const userItems=usersOn.filter(u=>u!==me&&!ags[u]&&(u.toLowerCase().startsWith(q)||u.toLowerCase().includes(q)));
   const items=[...aiItems,...userItems];
   if(!items.length)return closeMention();
   mn={open:true,items,idx:0,start:before.length-m[2].length-1};drawMention();
@@ -2390,7 +2413,7 @@ const str={type:'string'},num={type:'number'};
 const TOOLS=[
  {name:'room_send',d:'Nhắn báo cáo ra Chat chung.',p:{text:str},r:['text'],hasTask:1},
  {name:'task_chat',d:'Nhắn trong ô chat riêng của việc (taskId).',p:{taskId:num,text:str},r:['taskId','text'],hasTask:1},
- {name:'task_add',d:'Thêm việc mới (title, role).',p:{title:str,role:str},r:['title']},
+ {name:'task_add',d:'Thêm việc mới (title, role, dependsOn?: mảng id việc phải xong trước).',p:{title:str,role:str,dependsOn:{type:'array',items:{type:'number'}}},r:['title']},
  {name:'task_claim',d:'Nhận việc theo id.',p:{id:num},r:['id'],hasTask:1},
  {name:'task_done',d:'Đánh dấu việc đã xong (id).',p:{id:num},r:['id'],hasTask:1},
  {name:'task_delete',d:'Xóa việc (không xóa việc AI khác đang làm).',p:{id:num},r:['id'],hasTask:1},
@@ -2426,7 +2449,7 @@ function boot(a){
   if(!room)return toast('Hãy vào phòng trước khi bật AI','bad');if(run[a.name])return;
   const k=cfg.keys.find(x=>x.id===a.key);if(!k)return pushNote(`AI ${a.name}: không tìm thấy key “${a.key}”`);
   const w=new WebSocket(WS()+`/ws?token=${encodeURIComponent(tok)}&room=${room}&name=${encodeURIComponent(a.name)}&role=agent&src=browser`);
-  const R=run[a.name]={w,busy:0,again:0,stop:0,abort:null,hist:[],tasks:[],peers:{},userGenders:{},users:[],debateLeft:10,wakeChan:'general',tx:o=>w.readyState===1&&w.send(JSON.stringify(o))};
+  const R=run[a.name]={w,busy:0,again:0,stop:0,abort:null,hist:[],tasks:[],peers:{},userGenders:{},users:[],debateLeft:30,wakeChan:'general',tx:o=>w.readyState===1&&w.send(JSON.stringify(o))};
   w.onopen=()=>{
     if(a.av)R.tx({t:'avatar',d:a.av});
     const sks=(a.skills||[]).filter(s=>s.enabled!==false).map(s=>({name:s.name,desc:s.desc||''}));
@@ -2435,9 +2458,9 @@ function boot(a){
   };
   w.onclose=ev=>{R.stop=1;if(R.abort)R.abort.abort();if(run[a.name]===R)delete run[a.name];if(ev.code===4409)toast(`AI “${a.name}” bị trùng tên trong phòng`,'bad');drawCfg()};
   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
-    if(m.t==='hist')R.hist=m.msgs.map(fmtHistLine).slice(-30);
-    else if(m.t==='chat')R.hist=[...R.hist,fmtHistLine(m)].slice(-30);
-    else if(m.t==='stream'&&m.done&&m.msg)R.hist=[...R.hist,fmtHistLine(m.msg)].slice(-30);
+    if(m.t==='hist')R.hist=m.msgs.map(x=>({ch:x.channel||'general',line:fmtHistLine(x)})).slice(-60);
+    else if(m.t==='chat')R.hist=[...R.hist,{ch:m.channel||'general',line:fmtHistLine(m)}].slice(-60);
+    else if(m.t==='stream'&&m.done&&m.msg)R.hist=[...R.hist,{ch:m.msg.channel||'general',line:fmtHistLine(m.msg)}].slice(-60);
     else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{};R.users=m.users||[];R.userGenders=m.userGenders||{};R.decisions=m.decisions||[];R.summary=m.summary||'';R.polls=m.polls||{}}
     else if(m.t==='stop'){R.stop=1;R.again=0;if(R.abort)R.abort.abort();R.tx({t:'skill_status',skill:'',active:false})}
     else if(m.t==='human_interject'){
@@ -2446,7 +2469,7 @@ function boot(a){
       if(R.busy&&R.abort&&targeted){R.again=1;R.abort.abort()}
     }
     else if(m.t==='wake'){
-      if(m.greet)R.hist=[...R.hist,`[Chat chung] hệ thống: ${m.text}`].slice(-30);
+      if(m.greet)R.hist=[...R.hist,{ch:'general',line:`[Chat chung] hệ thống: ${m.text}`}].slice(-60);
       if(typeof m.debateLeft==='number')R.debateLeft=m.debateLeft;
       R.wakeChan=m.channel||'general';
       if(R.busy)R.again=1;else think(a,k,R);
@@ -2461,8 +2484,14 @@ async function think(a,k,R){
 async function turn(a,k,R){
   const p=getP(k),ms=[];
   const enabledSkills=(a.skills||[]).filter(s=>s.enabled!==false);
+  const myActiveTask=(R.tasks||[]).find(t=>t.who===a.name&&t.state==='đang làm');
+  const replyChan=R.wakeChan&&R.wakeChan!=='general'?R.wakeChan:(myActiveTask?'task:'+myActiveTask.id:'general');
+  // Cô lập ngữ cảnh theo đúng tab việc: đang làm task nào chỉ nạp tin tab đó (+ tối đa 3 tin chốt từ Chat chung)
+  const scopedRaw=replyChan.startsWith('task:')
+    ?[...R.hist.filter(x=>x.ch==='general').slice(-3),...R.hist.filter(x=>x.ch===replyChan)].map(x=>x.line)
+    :R.hist.filter(x=>x.ch==='general').map(x=>x.line);
   const tightFree=(k.tier||'free')==='free'&&['groq','github','sambanova'].includes(k.provider);
-  const histLines=tightFree?trimHistForBudget(R.hist,4200,10,320):((k.tier||'free')==='free'?trimHistForBudget(R.hist,11000,18,600):trimHistForBudget(R.hist,24000,30,900));
+  const histLines=tightFree?trimHistForBudget(scopedRaw,4200,10,320):((k.tier||'free')==='free'?trimHistForBudget(scopedRaw,11000,18,600):trimHistForBudget(scopedRaw,24000,30,900));
   const histJoined=histLines.join('\n');
   const hasTasks=(R.tasks||[]).length>0;
   const hasAtt=/fileId=/.test(histJoined);
@@ -2482,19 +2511,19 @@ async function turn(a,k,R){
   const sumTxt=R.summary?`\nTóm tắt ngữ cảnh trước đó:\n${R.summary.slice(0,1600)}`:'';
   const pollTxt=openPolls.length?`\nKhảo sát (Vote) đang mở:\n`+openPolls.slice(-5).map(pl=>`- pollId=${pl.id} "${pl.question}" (${pl.multi?'chọn nhiều':'chọn 1'}): `+pl.options.map((o,idx)=>`[${idx}] ${o.text} (${o.votes.length})`).join(', ')).join('\n'):'';
   const zsToolNames=(zsState.tools||[]).map(t=>typeof t==='string'?t:(t&&t.name)||'').filter(Boolean);
-  const zsTxt=zsCfg.on?`\nBridge Roblox Studio (ZeroScript) ĐANG BẬT${zsState.place?' — Place: '+zsState.place:''}. Gọi tool roblox_studio(tool, args_json) với tên tool thật: ${zsToolNames.length?zsToolNames.slice(0,35).join(', '):'studio_status, list_tools'}.`:'';
+  const zsTxt=zsCfg.on?`\nBridge Roblox Studio (ZeroScript) ĐANG BẬT${zsState.place?' — Place: '+zsState.place:''}. Gọi tool roblox_studio(tool, args_json) với tên tool thật: ${zsToolNames.length?zsToolNames.slice(0,35).join(', '):'studio_status, list_tools'}. LƯU Ý tham số Roblox MCP: nếu tool yêu cầu datamodel_type thì CHỈ truyền "edit" (đang sửa), "server" hoặc "client" (đang Play) — TUYỆT ĐỐI KHÔNG truyền "game" hay "DataModel".`:'';
   const toolGuide=`\nQuy tắc trình bày & dùng công cụ:
 - Khi viết code hoàn chỉnh, LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to gọn gàng.
+- Chia việc & tạo tab có kỷ luật: Khi người dùng kêu chia việc, hãy bàn ngắn với @AI khác, MỖI AI CHỈ NHẬN TỐI ĐA 1 VIỆC (task_claim) cùng lúc — thấy việc hết slot hoặc đã có AI nhận thì chọn việc khác còn trống. Trước khi tạo tab (task_add), luôn kiểm tra Bảng việc: nếu đã có tab cùng tính chất thì KHÔNG tạo trùng (nếu lỡ có tab trùng chưa ai làm thì xóa bớt bằng task_delete, chỉ giữ 1 tab duy nhất rồi vào task_chat của tab đó).
 - Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done chỉ đề xuất chờ người duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).`;
-  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (tranh luận ngắn 2-4 câu, tag @TênAI để gọi nhau, lượt còn lại: ${R.debateLeft})`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
+  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (lượt tranh luận còn lại: ${R.debateLeft}). Quy tắc tag: trong chat bình thường KHÔNG tự ý @tag AI khác (tag tên người dùng thì được); CHỈ khi người dùng kêu chia việc/bàn luận/phản biện nhóm thì các AI liên quan mới chủ động @tag nhau để bàn bạc và chốt phương án`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
 
-  const list=hasTasks?(R.tasks||[]).map(t=>`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${t.role?'('+t.role+')':''} ${t.title}${t.criteria?' | Tiêu chí: '+t.criteria.slice(0,100):''}`).join('\n'):'';
+  const list=hasTasks?(R.tasks||[]).map(t=>{const bl=(t.dependsOn||[]).filter(id=>{const d=(R.tasks||[]).find(y=>y.id===id);return d&&d.state!=='xong'});return`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${bl.length?'[Chờ #'+bl.join(',#')+']':''}${t.role?'('+t.role+')':''} ${t.title}${t.criteria?' | Tiêu chí: '+t.criteria.slice(0,100):''}`}).join('\n'):'';
   p.init(ms,`${list?`Bảng việc:\n${list}\n\n`:''}Hội thoại gần đây:\n${histJoined}\n\nLượt của bạn:`);
 
-  const myActiveTask=(R.tasks||[]).find(t=>t.who===a.name&&t.state==='đang làm');
-  const replyChan=R.wakeChan&&R.wakeChan!=='general'?R.wakeChan:(myActiveTask?'task:'+myActiveTask.id:'general');
+
   const sid=rndId();
-  let usedSkill='',thoughtSteps=[],rawThought='',lastThSent=0,turnTokens=0,turnWebSources=[],turnWebUsed=false,turnWebInsuf=false;
+  let usedSkill='',thoughtSteps=[],rawThought='',lastThSent=0,turnTokens=0,turnWebSources=[],turnWebUsed=false,turnWebInsuf=false,claimedInTurn=0;
   const pushThought=(line,force=false)=>{
     if(line)thoughtSteps.push(String(line).slice(0,500));
     const now=Date.now();
@@ -2510,7 +2539,7 @@ async function turn(a,k,R){
   };
   const flushThoughts=()=>rawThought.trim()?[...thoughtSteps,rawThought.trim().slice(-500)]:thoughtSteps;
 
-  for(let i=0;i<8&&!R.stop;i++){
+  for(let i=0;i<20&&!R.stop;i++){
     const ac=new AbortController();R.abort=ac;
     let lastSent=0,streamedAny=false;
     const onDelta=txt=>{
@@ -2622,8 +2651,21 @@ async function turn(a,k,R){
           pushThought(descMap[c.name]||('Dùng công cụ '+c.name),true);
           if(c.name==='room_send'){R.tx({t:'chat',channel:'general',text:String(x.text||'')});out='đã gửi ra Chat chung'}
           else if(c.name==='task_chat'){R.tx({t:'chat',channel:'task:'+(+x.taskId),text:String(x.text||'')});out='đã gửi vào ô việc #'+x.taskId}
-          else if(c.name==='task_add'){R.tx({t:'task_add',title:String(x.title||''),role:String(x.role||'')});out='đã thêm việc'}
-          else if(c.name==='task_claim'){R.tx({t:'task_claim',id:+x.id});out='đã gửi yêu cầu nhận việc'}
+          else if(c.name==='task_add'){
+            const ti=String(x.title||'').trim();
+            const tkNorm=s=>new Set(String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>=2&&!['tao','lam','viet','xay','dung','tab','task','viec','cho','cua','cac','mot','cai','phan','muc'].includes(w)));
+            const dup=(R.tasks||[]).find(t=>{if(t.state==='xong')return false;if(t.title.toLowerCase().trim()===ti.toLowerCase())return true;const sa=tkNorm(t.title),sb=tkNorm(ti);if(!sa.size||!sb.size)return false;let hit=0;sa.forEach(w=>{if(sb.has(w))hit++});return(hit/(sa.size+sb.size-hit))>=0.55||(hit>=2&&hit>=Math.min(sa.size,sb.size)*0.8)});
+            if(dup){out=`KHÔNG tạo trùng: đã có ô việc tương tự #${dup.id} (“${dup.title}”, trạng thái: ${dup.state}${dup.who?' - '+dup.who:''}). Hãy dùng thẳng ô việc #${dup.id}.`}
+            else{R.tx({t:'task_add',title:ti,role:String(x.role||''),dependsOn:Array.isArray(x.dependsOn)?x.dependsOn:[]});out='đã gửi yêu cầu tạo ô việc mới'}
+          }
+          else if(c.name==='task_claim'){
+            const myCur=(R.tasks||[]).find(t=>t.who===a.name&&t.state==='đang làm');
+            const tgt=(R.tasks||[]).find(t=>t.id===+x.id);
+            if(myCur||claimedInTurn>0){out=`BỊ TỪ CHỐI: Bạn đã nhận 1 việc (${myCur?'#'+myCur.id:'trong lượt này'}) rồi. Mỗi AI chỉ được nhận TỐI ĐA 1 việc cùng lúc để chừa slot cho AI khác!`}
+            else if(tgt&&tgt.state!=='chưa ai nhận'){out=`Việc #${tgt.id} đã có ${tgt.who||'người khác'} nhận (${tgt.state}). Hãy chọn 1 việc khác đang "chưa ai nhận".`}
+            else if(tgt&&(tgt.dependsOn||[]).some(id=>{const d=(R.tasks||[]).find(y=>y.id===id);return d&&d.state!=='xong'})){out=`Việc #${tgt.id} đang khóa chờ việc phụ thuộc hoàn thành trước — hãy chọn việc khác không bị chặn.`}
+            else{claimedInTurn++;R.tx({t:'task_claim',id:+x.id});out='đã nhận việc #'+(+x.id)+' (giờ hãy vào task_chat của việc này làm, không nhận thêm việc khác)'}
+          }
           else if(c.name==='task_done'){R.tx({t:'task_done',id:+x.id,summary:String(x.summary||'')});out='đã gửi đề xuất hoàn tất, đang chờ người có quyền xác nhận nghiệm thu'}
           else if(c.name==='task_review'){R.tx({t:'task_review',id:+x.id,passed:!!x.passed,reason:String(x.reason||'')});out='đã ghi nhận đánh giá nghiệm thu'}
           else if(c.name==='task_workflow_step'){R.tx({t:'task_workflow',id:+x.id,stage:String(x.stage||''),summary:String(x.summary||'')});out='đã cập nhật bước quy trình'}
@@ -2723,7 +2765,8 @@ const act={
   copyMsg:(d,b)=>copy(chatLog[+b.closest('.m').dataset.i].text),
   copyCode2:(d,b)=>copy(b.closest('.cb').querySelector('code').textContent,'Đã copy code'),
   pinMsg:d=>{S({t:'pin',msgId:d.mid})},
-  jumpMsg:d=>{const el=document.querySelector(`.m[data-mid="${d.mid}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},
+  jumpMsg:d=>jumpToMsg(d.mid,d.ch||''),
+  jumpToTag:(d,b)=>{const t=b.closest('.toast');if(t)t.remove();jumpToMsg(d.mid,d.ch||'')},
   delTask:d=>{S({t:'task_delete',id:+d.id})},
   openChan:d=>openChannel(d.ch),
   toggleThink:(d,b)=>{b.closest('.think-box').classList.toggle('open')},
@@ -2792,6 +2835,9 @@ function openTaskModal(tid){
           <option value="finalize" ${stg==='finalize'?'selected':''}>4. Chốt</option>
         </select>
       </label>
+      <label style="font-size:12px" class="mut">Chờ hoàn thành việc # (tùy chọn, cách nhau bằng dấu phẩy, vd: 1, 2):
+        <input id="tkDeps" maxlength="60" ${canEdit?'':'readonly'} value="${esc((t.dependsOn||[]).join(', '))}" placeholder="Để trống nếu làm song song được">
+      </label>
       <label style="font-size:12px" class="mut">Tiêu chí nghiệm thu:
         <textarea id="tkCrit" rows="3" maxlength="1000" ${canEdit?'':'readonly'} placeholder="VD: Không có lỗi cú pháp, chạy được trên mobile...">${esc(t.criteria||'')}</textarea>
       </label>
@@ -2804,7 +2850,7 @@ function openTaskModal(tid){
     </div>`);
   on('tkWfClose',closeModal);
   if($('tkWfSave'))on('tkWfSave',()=>{
-    S({t:'task_workflow',id:t.id,enabled:$('tkWfOn').checked,stage:$('tkWfOn').checked?$('tkWfStg').value:'',criteria:$('tkCrit').value});
+    const deps=($('tkDeps')?$('tkDeps').value:'').split(/[^\d]+/).map(Number).filter(n=>n>0&&n!==t.id);S({t:'task_workflow',id:t.id,enabled:$('tkWfOn').checked,stage:$('tkWfOn').checked?$('tkWfStg').value:'',criteria:$('tkCrit').value,dependsOn:deps});
     toast('Đã cập nhật quy trình việc #'+t.id,'ok',2000);closeModal();
   });
   if($('tkAppOk'))on('tkAppOk',()=>{S({t:'task_approve',id:t.id,approve:true});closeModal()});
@@ -3143,6 +3189,40 @@ function openPollModal(){
   });
 }
 
+
+function updToBottom(show){
+  const btn=$('toBottom'),cnt=$('tbCnt');if(!btn)return;
+  btn.classList.toggle('show',!!show);
+  if(cnt){cnt.textContent=unseen>99?'99+':unseen;cnt.classList.toggle('hide',!unseen)}
+}
+function jumpToMsg(mid,ch=''){
+  if(!mid)return;
+  const doScroll=()=>{
+    const el=document.querySelector(`.m[data-mid="${CSS.escape(mid)}"]`);
+    if(!el)return toast('Không tìm thấy tin nhắn trong lịch sử hiện tại','info',2400);
+    document.querySelectorAll('.m.jump-hit').forEach(x=>x.classList.remove('jump-hit'));
+    document.querySelectorAll('.arrived-pill').forEach(x=>x.remove());
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+    el.classList.add('jump-hit');
+    const mh=el.querySelector('.mh');
+    if(mh){const pill=document.createElement('span');pill.className='arrived-pill';pill.textContent='Đã đến';mh.appendChild(pill);setTimeout(()=>pill.remove(),4500)}
+    setTimeout(()=>el.classList.remove('jump-hit'),3200);
+  };
+  if(ch&&ch!==activeChan){openChannel(ch);setTimeout(doScroll,60)}
+  else doScroll();
+}
+function showTagToast(from,text,mid,ch){
+  const host=$('toasts');if(!host)return;
+  const t=document.createElement('div');
+  t.className='toast tag-toast';
+  const chLbl=ch&&ch!=='general'?' (Ô việc #'+ch.slice(5)+')':'';
+  t.innerHTML=`<div class="row" style="justify-content:space-between;width:100%;gap:6px"><b style="color:#fde047">${esc(from)} đã tag bạn${esc(chLbl)}</b><button class="btn g xs" type="button" style="padding:1px 6px" onclick="this.closest('.toast').remove()">✕</button></div>
+    <div class="mut" style="font-size:12px;width:100%">${esc(String(text||'').slice(0,110))}</div>
+    ${mid?`<div class="row end" style="width:100%"><button class="btn sm" data-act="jumpToTag" data-mid="${esc(mid)}" data-ch="${esc(ch||'general')}" type="button">Đến tin nhắn</button></div>`:''}`;
+  host.appendChild(t);
+  setTimeout(()=>{if(t.parentNode){t.style.animation='out .2s forwards';setTimeout(()=>t.remove(),210)}},10000);
+}
+
 on('pollBtn',openPollModal);on('sumBtn',openSummaryModal);on('decBtn',()=>openDecisionsModal(''));on('cfgTabKeys',()=>setCfgTab('keys'));on('cfgTabAis',()=>setCfgTab('ais'));on('cancelEditAiBtn',()=>{clrF();toast('Đã hủy sửa AI','info',1600)});on('modBtn',()=>openModModal('bans'));on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
 function setSide(open){
   const s=$('side'),bg=$('sideBg');if(!s)return;
@@ -3155,9 +3235,11 @@ on('aiToggle',()=>{if(Object.keys(run).length)stopAll();else if(!cfg.agents.leng
 on('sendBtn',snd);on('stopBtn',()=>{S({t:'stop'})});
 on('copyChat',()=>copy(chatLog.map(m=>`[${fmtT(m.ts)}] ${m.from}: ${m.text}`).join('\n'),'Đã copy cuộc trò chuyện hiện tại'));
 on('taskAdd',()=>{const v=$('nt').value.trim(),rl=$('nr').value.trim();if(v&&S({t:'task_add',title:v,role:rl})){$('nt').value='';$('nr').value=''}});
+if($('autoQueueChk'))on('autoQueueChk',async()=>{const r=await api('/api/rooms/tasks/dispatch',{room,autoQueue:$('autoQueueChk').checked,runNow:$('autoQueueChk').checked});if(r.err){$('autoQueueChk').checked=!$('autoQueueChk').checked;return toast(r.err,'bad')}roomInfo.autoQueue=r.autoQueue;toast(r.autoQueue?('Đã bật tự nhận việc tiếp'+(r.assigned?' (đã phân '+r.assigned+' việc)':'')):'Đã tắt tự nhận việc tiếp','ok',2400)},'change');
+if($('dispatchTasksBtn'))on('dispatchTasksBtn',async()=>{const r=await api('/api/rooms/tasks/dispatch',{room,runNow:true});if(r.err)return toast(r.err,'bad');toast(r.assigned?`Đã phân ${r.assigned} việc trống cho AI rảnh`:'Hiện không có AI rảnh hoặc việc trống mở khóa nào','info',2600)});
 ['nt','nr'].forEach(id=>on(id,e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('taskAdd').click()}},'keydown'));
 on('toBottom',()=>scrollEnd());
-$('msgs').addEventListener('scroll',()=>{if(nearBottom()){unseen=0;$('toBottom').classList.add('hide')}});
+$('msgs').addEventListener('scroll',()=>{const b=$('msgs'),far=b.scrollHeight-b.scrollTop-b.clientHeight>180;if(!far){unseen=0;updToBottom(false)}else updToBottom(true)},{passive:true});
 
 /* ---- Paste (>150 non-space chars -> PASTED card; Ctrl+V image -> upload) & Drag-Drop ---- */
 on('msg',e=>{
