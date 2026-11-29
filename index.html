@@ -96,7 +96,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;background:#0a1323;border:1px solid var(--line);animation:fade .22s both}
 .item .t{flex:1;min-width:0}.item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}.item small{color:var(--mut);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .pv{flex:none;font-size:10.5px;font-weight:750;padding:3px 7px;border-radius:6px;background:#1b2a47;color:#bcd0ff}
-.pv.gemini{background:#17335a;color:#8fc0ff}.pv.openai{background:#10382f;color:#6ee7b7}.pv.anthropic{background:#40281a;color:#ffb98a}.pv.openrouter{background:#33224f;color:#cdb2ff}.pv.groq{background:#3b1f14;color:#fdba74}.pv.cerebras{background:#2d1a4a;color:#e9d5ff}.pv.mistral{background:#3d2410;color:#fcd34d}.pv.sambanova{background:#123447;color:#7dd3fc}.pv.github{background:#1f2937;color:#e5e7eb}.pv.nvidia{background:#183814;color:#86efac}.pv.custom{background:#1e293b;color:#cbd5e1}
+.pv.gemini{background:#17335a;color:#8fc0ff}.pv.openai{background:#10382f;color:#6ee7b7}.pv.anthropic{background:#40281a;color:#ffb98a}.pv.openrouter{background:#33224f;color:#cdb2ff}.pv.groq{background:#3b1f14;color:#fdba74}.pv.cerebras{background:#2d1a4a;color:#e9d5ff}.pv.mistral{background:#3d2410;color:#fcd34d}.pv.sambanova{background:#123447;color:#7dd3fc}.pv.github{background:#1f2937;color:#e5e7eb}.pv.nvidia{background:#183814;color:#86efac}.pv.xkiro{background:#2a1b4e;color:#d8b4fe}.pv.custom{background:#1e293b;color:#cbd5e1}
 .tier-b{font-size:10px;font-weight:750;padding:2px 6px;border-radius:6px;text-transform:uppercase;background:#1a2742;color:#9fb4d8}.tier-b.pro{background:#2a1f5c;color:#c9b8ff}.tier-b.ultra{background:#123845;color:#67e8f9}
 .form3{display:grid;gap:8px;margin-top:4px}
 .form3 .r2{display:grid;grid-template-columns:180px 1fr;gap:8px}
@@ -490,7 +490,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
         <div class="row" style="justify-content:space-between;margin-bottom:3px"><h2 style="margin:0">Key API</h2><button class="btn g xs" id="syncNowBtn" type="button">Đồng bộ ngay</button></div><p class="sub">Tự đồng bộ theo tài khoản trên mọi thiết bị (Key, AI, Skill, cài đặt lưu riêng theo từng tài khoản trong data.json).</p>
         <div class="list" id="kl"></div>
         <div class="form3">
-          <div class="row" style="gap:8px"><select id="kp" style="flex:1;min-width:130px"><option value="gemini">Gemini</option><option value="groq">Groq (Free lớn)</option><option value="cerebras">Cerebras (1M tok/ngày)</option><option value="mistral">Mistral AI</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="sambanova">SambaNova</option><option value="nvidia">NVIDIA NIM</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="custom">Custom (OpenAI API)</option></select>
+          <div class="row" style="gap:8px"><select id="kp" style="flex:1;min-width:130px"><option value="gemini">Gemini</option><option value="groq">Groq (Free lớn)</option><option value="cerebras">Cerebras (1M tok/ngày)</option><option value="mistral">Mistral AI</option><option value="openrouter">OpenRouter</option><option value="github">GitHub Models</option><option value="sambanova">SambaNova</option><option value="nvidia">NVIDIA NIM</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="xkiro">xKiro (Gateway)</option><option value="custom">Custom (OpenAI API)</option></select>
             <select id="kt" style="flex:0 0 135px" title="Gói API để tự chỉnh tốc độ giãn nhịp"><option value="free">Gói: Free</option><option value="pro">Gói: Pro</option><option value="ultra">Gói: Ultra</option></select>
             <input id="kn" class="grow" style="min-width:150px" placeholder="Tên key, vd: Gemini Pro" maxlength="30" autocomplete="off"></div>
           <input id="kurl" class="hide" placeholder="Base URL (vd: https://api.deepseek.com/v1)" autocomplete="off" spellcheck="false">
@@ -1891,7 +1891,7 @@ function tab(t){
   if(t==='cfg'){drawCfg();$('pCfg').classList.remove('fade');void $('pCfg').offsetWidth;$('pCfg').classList.add('fade')}
 }
 let mdl={},editIdx=-1,curAv='',curSkills=[],run={};
-const PV={gemini:'Gemini',groq:'Groq',cerebras:'Cerebras',mistral:'Mistral',openrouter:'OpenRouter',github:'GitHub',sambanova:'SambaNova',nvidia:'NVIDIA',openai:'OpenAI',anthropic:'Anthropic',custom:'Custom'};
+const PV={gemini:'Gemini',groq:'Groq',cerebras:'Cerebras',mistral:'Mistral',openrouter:'OpenRouter',github:'GitHub',sambanova:'SambaNova',nvidia:'NVIDIA',openai:'OpenAI',anthropic:'Anthropic',xkiro:'xKiro',custom:'Custom'};
 function addK(){
   const id=$('kn').value.trim().replace(/\s+/g,' ').slice(0,30),key=$('kk').value.trim();
   if(!id||!key)return toast('Cần nhập tên key và API key','bad');
@@ -1972,7 +1972,19 @@ $('skFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=
 
 /* ================= Nhà cung cấp AI (Streaming SSE + Multimodal + Tạo ảnh) ================= */
 const sc=(t,g)=>Object.keys(t.p).length?{type:'object',properties:t.p,required:t.r||[]}:(g?undefined:{type:'object',properties:{}});
-const fj=async(u,h,b,k,sig)=>{const r=await fetch(u,{method:b?'POST':'GET',headers:{'content-type':'application/json',...h},body:b?JSON.stringify(b):undefined,signal:sig||AbortSignal.timeout(90000)}),j=await r.json().catch(()=>({}));
+const CORS_PROXY_HOSTS=new Set(['api.xkiro.com','integrate.api.nvidia.com','models.inference.ai.azure.com','api.sambanova.ai']);
+async function aiFetch(u,opts={}){
+  let host='';try{host=new URL(u).hostname}catch{}
+  const viaProxy=()=>fetch(hub+'/api/ai-proxy',{method:'POST',signal:opts.signal,headers:{'content-type':'application/json',authorization:'Bearer '+tok},body:JSON.stringify({url:u,method:opts.method||'GET',headers:opts.headers||{},body:opts.body})});
+  if(hub&&tok&&host&&CORS_PROXY_HOSTS.has(host))return viaProxy();
+  try{return await fetch(u,opts)}
+  catch(e){
+    if(e&&e.name==='AbortError')throw e;
+    if(hub&&tok&&/^https:\/\//i.test(u)){if(host)CORS_PROXY_HOSTS.add(host);return viaProxy()}
+    throw e;
+  }
+}
+const fj=async(u,h,b,k,sig)=>{const r=await aiFetch(u,{method:b?'POST':'GET',headers:{'content-type':'application/json',...h},body:b?JSON.stringify(b):undefined,signal:sig||AbortSignal.timeout(90000)}),j=await r.json().catch(()=>({}));
   if(!r.ok){const e=Error(JSON.stringify(j.error||j).split(k).join('****'));e.status=r.status;throw e}return j};
 const G='https://generativelanguage.googleapis.com/v1beta/models',AH=k=>({'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});
 
@@ -2105,7 +2117,7 @@ const OA=b=>({
     const body={model:m,stream:true,messages:[{role:'system',content:sys},...ms]};
     if(T&&T.length&&!NO_TOOLS_MODELS.has(mk))body.tools=T.map(t=>({type:'function',function:{name:t.name,description:t.d,parameters:sc(t)}}));
     if(thinkLvl&&thinkLvl!=='auto')body.reasoning_effort=thinkLvl==='off'?'minimal':thinkLvl;
-    const post=()=>fetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)});
+    const post=()=>aiFetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)});
     let r=await post(),errJ=null;
     for(let tries=0;tries<2&&!r.ok&&(r.status===400||r.status===422);tries++){
       errJ=await r.json().catch(()=>({}));
@@ -2146,6 +2158,7 @@ const P={
   sambanova:OA('https://api.sambanova.ai/v1'),
   github:OA('https://models.inference.ai.azure.com'),
   nvidia:OA('https://integrate.api.nvidia.com/v1'),
+  xkiro:OA('https://api.xkiro.com/v1'),
   gemini:{
     models:k=>fj(G+'?pageSize=200',{'x-goog-api-key':k},0,k).then(j=>j.models.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.slice(7))),
     init:(ms,t)=>ms.push({role:'user',parts:[{text:t}]}),
