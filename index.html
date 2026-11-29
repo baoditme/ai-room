@@ -4,8 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; media-src 'self' https: http: blob: data:; connect-src 'self' https: http: ws: wss:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#7c5cff">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.json">
 <title>AI Room</title>
 <style>
 :root{color-scheme:dark;--bg:#060a14;--panel:#0f1728;--panel2:#0a1120;--ink:#eaf1ff;--mut:#8ca0bc;--line:#1f2e47;--acc:#7c5cff;--acc2:#22d3ee;--bad:#ff6b81;--ok:#34d399;--warn:#fbbf24;--r:12px;--sh:0 16px 48px #000a}
@@ -185,6 +185,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .att-file .af-t{min-width:0;flex:1}.att-file b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}.att-file small{color:var(--mut);font-size:11px}
 
 /* ---- Multi-AI picker + Skill status + Composer ---- */
+#msgs .sb .sp,#msgs .sb .st{display:contents}
 #typing{flex:none;min-height:22px;padding:2px max(14px,calc((100% - 860px)/2));font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .skill-live{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;color:#d8ccff;border:1px solid #4c3fb0;background:linear-gradient(90deg,#1e1945,#302475,#1e1945);background-size:200% 100%;animation:pop .2s,shimmer 2.2s linear infinite}
 .dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--acc2);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
@@ -323,6 +324,15 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
   .side.open{transform:translateX(0)!important}
   #pop{right:8px!important;left:8px!important;width:auto!important;max-width:none!important}
 }
+
+.u-st{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:2px 7px;border-radius:99px;background:#0f2b22;color:var(--ok);white-space:nowrap}
+.u-st.afk{background:#33270d;color:var(--warn)}
+.u-st.off{background:#1b2333;color:#94a3b8}
+.adv-box{border:1px solid #223352;border-radius:11px;padding:9px 11px;background:#08101e}
+.adv-box summary{cursor:pointer;font-size:12.5px;font-weight:650;color:#b8c7e6;user-select:none}
+.adv-box[open] summary{margin-bottom:9px}
+.perm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:#0a1323;border:1px solid var(--line);font-size:12.5px;flex-wrap:wrap}
+.perm-chks{display:flex;gap:10px;flex-wrap:wrap}
 </style></head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="toasts" aria-live="polite"></div>
@@ -460,17 +470,22 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
         <div class="form3">
           <div class="row" style="flex-wrap:nowrap"><span id="avp" class="av">?</span><label class="btn g sm" for="avf" style="cursor:pointer">Ảnh AI</label><input id="avf" type="file" accept="image/*" hidden><input id="an" class="grow" placeholder="Tên AI (chữ, số, _ -)" maxlength="24"></div>
           <div class="r2"><select id="ak"></select><input id="am" list="ml" placeholder="Model (bấm “Tải model” ở key)" autocomplete="off"><datalist id="ml"></datalist></div>
-          <textarea id="ar" rows="2" placeholder="Vai trò / hướng dẫn riêng, vd: bạn là coder chính, phối hợp và tranh luận ngắn gọn với reviewer"></textarea>
-          <div class="r2"><select id="ath" title="Mức độ suy nghĩ của AI"><option value="auto">Suy nghĩ: Mặc định</option><option value="low">Suy nghĩ: Low (nhanh)</option><option value="medium">Suy nghĩ: Medium (cân bằng)</option><option value="high">Suy nghĩ: High (sâu)</option></select>
-            <input id="afm" list="ml" placeholder="Model dự phòng nếu 503 (cách nhau dấu phẩy, vd: gemini-3.6-flash, gemini-3.5-flash-lite)" autocomplete="off"></div>
-          <div class="r2"><select id="afk" title="Key dự phòng khi key chính hết quota 429"><option value="">Key dự phòng: không dùng</option></select><select id="aik" title="Key tạo ảnh dự phòng (tuỳ chọn)"><option value="">Key tạo ảnh: dùng key chính</option></select></div>
-          <input id="aim" placeholder="Model tạo ảnh (tuỳ chọn, vd: gemini-2.5-flash-image, gpt-image-1)" autocomplete="off">
-          <div class="sk-box">
-            <div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:13px"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg> Skill riêng của AI (giống Gemini Skill)</b>
-              <div class="row" style="gap:5px"><label class="btn g xs" for="skFile" style="cursor:pointer">Nhập .md</label><input id="skFile" type="file" accept=".md,.txt" hidden><button class="btn g xs" id="addSkillBtn" type="button"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Thêm skill</button></div></div>
-            <div id="skList"></div>
-          </div>
-          <div class="row"><label class="chk"><input id="aw" type="checkbox" checked> Truy cập mạng</label><label class="chk"><input id="aiImg" type="checkbox" checked> Cho phép tạo ảnh</label><label class="chk"><input id="au" type="checkbox"> Tự bật khi vào phòng</label></div>
+          <div class="r2"><select id="aperm" title="Ai được dùng AI này trong phòng"><option value="all">Quyền gọi AI: Mọi người</option><option value="friends">Quyền gọi AI: Bạn bè</option><option value="me">Quyền gọi AI: Chỉ mình tôi</option></select>
+            <select id="ath" title="Mức độ suy nghĩ của AI"><option value="auto">Suy nghĩ: Mặc định</option><option value="off">Suy nghĩ: Tắt (nhanh nhất)</option><option value="low">Suy nghĩ: Low (nhanh)</option><option value="medium">Suy nghĩ: Medium (cân bằng)</option><option value="high">Suy nghĩ: High (sâu)</option></select></div>
+          <textarea id="ar" rows="2" placeholder="Vai trò của AI (tuỳ chọn), vd: Coder chính, Reviewer..."></textarea>
+          <details class="adv-box"><summary>Cài đặt nâng cao &amp; Skill (dự phòng 503, tạo ảnh, quyền công cụ…)</summary>
+            <div class="stack" style="gap:8px">
+              <input id="afm" list="ml" placeholder="Model dự phòng nếu quá tải (vd: gemini-3.6-flash, gemini-3.5-flash-lite)" autocomplete="off">
+              <div class="r2"><select id="afk" title="Key dự phòng khi hết quota"><option value="">Key dự phòng: không dùng</option></select><select id="aik" title="Key tạo ảnh dự phòng"><option value="">Key tạo ảnh: dùng key chính</option></select></div>
+              <input id="aim" placeholder="Model tạo ảnh (tuỳ chọn, vd: gemini-2.5-flash-image)" autocomplete="off">
+              <div class="sk-box">
+                <div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:12.5px">Skill riêng của AI</b>
+                  <div class="row" style="gap:5px"><label class="btn g xs" for="skFile" style="cursor:pointer">Nhập .md</label><input id="skFile" type="file" accept=".md,.txt" hidden><button class="btn g xs" id="addSkillBtn" type="button">＋ Thêm skill</button></div></div>
+                <div id="skList"></div>
+              </div>
+              <div class="row"><label class="chk"><input id="aw" type="checkbox" checked> Truy cập mạng</label><label class="chk"><input id="aiImg" type="checkbox" checked> Cho phép tạo ảnh</label><label class="chk"><input id="au" type="checkbox"> Tự bật khi vào phòng</label></div>
+            </div>
+          </details>
           <div class="row"><button class="btn grow" id="saveAiBtn" type="button">Lưu AI</button><button class="btn g" id="clrAiBtn" type="button">Làm mới</button></div>
         </div></div></div></div>
 
@@ -574,7 +589,7 @@ try{const saved=store.get('airNotif');if(saved)Object.assign(notifCfg,JSON.parse
 const saveNotif=()=>{store.set('airNotif',JSON.stringify(notifCfg));syncToServer()};
 let swReg=null;
 try{if(/^https?:/.test(location.protocol)&&'serviceWorker' in navigator){
-  navigator.serviceWorker.register('/sw.js').then(r=>{swReg=r}).catch(()=>{});
+  navigator.serviceWorker.register('./sw.js').then(r=>{swReg=r}).catch(()=>{});
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='OPEN_ROOM'&&e.data.room)enter(e.data.room)});
 }}catch{}
 function playChime(){
@@ -589,20 +604,22 @@ async function pushSysNotif(kind,title,body,data={}){
   if(kind==='human'&&!notifCfg.humanMsg)return;
   if(kind==='ai'&&!notifCfg.aiDone)return;
   if(kind==='invite'&&!notifCfg.invites)return;
-  // Kiểm tra cả hidden lẫn hasFocus (khi thu nhỏ Chrome hoặc chuyển cửa sổ khác trên PC)
   const isBg=document.hidden||!document.hasFocus();
-  if(notifCfg.onlyHidden&&!isBg)return;
+  if(kind!=='afk'&&notifCfg.onlyHidden&&!isBg)return;
   playChime();
   if(!('Notification' in window)||Notification.permission!=='granted')return;
-  const opts={body:String(body||'').slice(0,180),icon:'/icon.svg',badge:'/icon.svg',tag:'airoom-'+kind+'-'+Date.now(),silent:false,data:{url:location.origin,...data}};
+  const iconUrl=new URL('./icon.svg',location.href).href;
+  const opts={body:String(body||'').slice(0,180),icon:iconUrl,badge:iconUrl,vibrate:[160,80,160],renotify:true,tag:'airoom-'+kind+'-'+Date.now(),silent:false,data:{url:location.href,...data}};
+  try{
+    const reg=swReg||('serviceWorker' in navigator?await navigator.serviceWorker.getRegistration('./'):null);
+    if(reg&&reg.active&&reg.showNotification){
+      await reg.showNotification(title,opts);
+      return;
+    }
+  }catch{}
   try{
     const n=new Notification(title,opts);
     n.onclick=()=>{window.focus();if(data.room)enter(data.room);n.close()};
-    return;
-  }catch{}
-  try{
-    const reg=swReg||('serviceWorker' in navigator?await navigator.serviceWorker.ready:null);
-    if(reg&&reg.showNotification)await reg.showNotification(title,opts);
   }catch{}
 }
 
@@ -919,8 +936,8 @@ async function renderPop(){
       <div class="big">${esc(room)}</div>
       <div class="row"><button class="btn sm grow" data-act="copyText" data-t="${esc(room)}" type="button">Copy mã</button><button class="btn g sm grow" data-act="copyText" data-t="${esc(link)}" type="button">Copy link</button><button class="btn g sm" data-act="exportRoom" type="button" title="Tải lịch sử + toàn bộ file ra ZIP">${ico('archive',13)} ZIP</button></div>
       <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b style="font-size:12.5px">Mời bạn bè vào phòng</b><div id="shareFr" class="list" style="margin-top:6px"><div class="mut" style="font-size:12px">Đang tải bạn bè…</div></div></div>`+
-      (roomInfo.isOwner?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px" class="stack">
-        <b style="font-size:12.5px">Cài đặt phòng (Chủ phòng)</b>
+      (canRoom('edit')?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px" class="stack">
+        <b style="font-size:12.5px">Cài đặt phòng</b>
         <input id="edRmTitle" value="${esc(roomInfo.title||'')}" maxlength="40" placeholder="Tên phòng">
         <input id="edRmPass" placeholder="${roomInfo.hasPass?'Đổi mật khẩu mới (để trống nếu giữ nguyên)':'Đặt mật khẩu (chữ/số, tuỳ chọn)'}" maxlength="60" autocomplete="off">
         <label class="chk"><input id="edRmClearPass" type="checkbox"> Xóa mật khẩu phòng</label>
@@ -928,6 +945,19 @@ async function renderPop(){
         <div class="row"><button class="btn sm grow" id="saveRmBtn" type="button">Lưu cài đặt</button>${roomInfo.mine?`<button class="btn d sm" data-act="delCurrent" type="button">Xóa phòng</button>`:''}</div>
       </div>`:'');
     if(roomInfo.isOwner){
+      const others=usersOn.filter(u=>u!==me);
+      const permsHtml=others.length?others.map(u=>{const p=(roomInfo.allPerms&&roomInfo.allPerms[u])||{};return`<div class="perm-row" data-pu="${esc(u)}"><b>${esc(u)}</b><div class="perm-chks"><label class="chk"><input type="checkbox" class="rp-c" data-k="edit" ${p.edit?'checked':''}> Sửa phòng</label><label class="chk"><input type="checkbox" class="rp-c" data-k="stop" ${p.stop?'checked':''}> Dừng AI</label><label class="chk"><input type="checkbox" class="rp-c" data-k="kick" ${p.kick?'checked':''}> Mời ra</label></div></div>`}).join(''):'<div class="mut" style="font-size:12px">Chưa có thành viên khác trong phòng.</div>';
+      el.insertAdjacentHTML('beforeend',`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px" class="stack"><b style="font-size:12.5px">Phân quyền thành viên (Chủ phòng)</b><div class="stack" id="rmPermsList" style="gap:6px">${permsHtml}</div></div>`);
+      el.querySelectorAll('.perm-row .rp-c').forEach(chk=>chk.addEventListener('change',async e=>{
+        const row=e.target.closest('.perm-row'),target=row.dataset.pu;
+        const perms={edit:row.querySelector('[data-k="edit"]').checked,stop:row.querySelector('[data-k="stop"]').checked,kick:row.querySelector('[data-k="kick"]').checked};
+        const r=await api('/api/rooms/perms',{room,target,perms});
+        if(r.err)return toast(r.err,'bad');
+        roomInfo.allPerms=r.allPerms||{};
+        toast('Đã cập nhật quyền cho '+target,'ok',1800);
+      }));
+    }
+    if(canRoom('edit')){
       on('saveRmBtn',async()=>{
         const title=$('edRmTitle').value.trim(),pass=$('edRmPass').value,clr=$('edRmClearPass').checked,fo=$('edRmFrOnly').checked;
         if(pass&&!/^[A-Za-z0-9]+$/.test(pass))return toast('Mật khẩu chỉ gồm số và chữ thường/HOA','bad');
@@ -1062,7 +1092,7 @@ async function openUserProfile(target){
     else frBtn=`<button class="btn sm" id="upAdd" type="button">${ico('plus',13)} Kết bạn</button>`;
   }
   const invBtn=(room&&r.isFriend&&!r.blockedByMe&&!r.blockedMe)?`<button class="btn okb sm" id="upInv" type="button">Mời vào phòng</button>`:'';
-  const kickBtn=(room&&roomInfo.isOwner&&usersOn.includes(target))?`<button class="btn d sm" id="upKick" type="button">Mời ra khỏi phòng</button>`:'';
+  const kickBtn=(room&&canRoom('kick')&&usersOn.includes(target))?`<button class="btn d sm" id="upKick" type="button">Mời ra khỏi phòng</button>`:'';
   const blkBtn=r.blockedByMe?`<button class="btn g sm" id="upUnblk" type="button">Bỏ chặn</button>`:`<button class="btn d sm" id="upBlk" type="button">${ico('ban',13)} Chặn</button>`;
   openModal(`
     <div class="row" style="gap:12px;margin-bottom:12px">
@@ -1114,7 +1144,7 @@ function connectUserWs(){
     }else if(m.t==='friend_accepted'){
       toast(`${m.from} đã chấp nhận lời mời kết bạn!`,'ok',3500);
       if(popKind==='friends')renderPop();
-    }else if(m.t==='sync_update'){loadServerSync(true)}else if(m.t==='friend_update'||m.t==='block_update'){
+    }else if(m.t==='sync_update'){loadServerSync(true)}else if(m.t==='afk_offline'){pushSysNotif('afk','Bạn đã chuyển sang Offline',`AFK quá 5 phút trong phòng ${m.title||m.room}. Phòng sẽ bắt đầu đếm ngược nếu không còn ai.`,{room:m.room})}else if(m.t==='friend_update'||m.t==='block_update'){
       if(popKind==='friends')renderPop();
     }
   };
@@ -1229,7 +1259,7 @@ async function loadRooms(){
 }
 function drawRooms(){
   $('ownedRooms').innerHTML=roomList.map((x,i)=>`<div class="rc" style="animation-delay:${i*35}ms"><span class="live ${x.people?'':'idle'}"></span>
-    <div class="t"><b>${esc(x.title)} ${x.hasPass?' '+ico('lock',12):''}${x.friendsOnly?' '+ico('users',12):''}</b><span class="mut" style="font-size:12px"><span class="code">${esc(x.code)}</span> · ${x.people?x.people+' người':'trống'}${x.expAt?` · <span class="cd" data-i="${i}">xóa sau ${mmss(x.expAt-Date.now())}</span>`:''}</span></div>
+    <div class="t"><b>${esc(x.title)} ${x.hasPass?' '+ico('lock',12):''}${x.friendsOnly?' '+ico('users',12):''}</b><span class="mut" style="font-size:12px"><span class="code">${esc(x.code)}</span> · ${x.people?x.people+' người đang hoạt động':(x.present?x.present+' người (Offline)':'trống')}${x.expAt?` · <span class="cd" data-i="${i}">xóa sau ${mmss(x.expAt-Date.now())}</span>`:''}</span></div>
     <button class="btn sm" data-act="enter" data-code="${esc(x.code)}" type="button">Vào</button>
     <button class="btn d sm" data-act="delRoom" data-code="${esc(x.code)}" type="button">Xóa</button></div>`).join('')||'<div class="empty">Chưa có phòng nào. Tạo phòng mới để bắt đầu.</div>';
 }
@@ -1278,15 +1308,47 @@ async function delRoom(code){
 
 /* ================= Phòng chat ================= */
 let room='',roomInfo={},ws=null,leaving=false,retry=0,gotHist=false;
-let ags={},tks=[],pinnedIds=[],usersOn=[],userAvs={},resume=new Set();
+let ags={},tks=[],pinnedIds=[],usersOn=[],userAvs={},userStates={},resume=new Set(),stopCdIv=0;
 let allMsgs=[],chatLog=[],activeChan='general',unreadByChan={},last={from:null,ts:0,day:''},unseen=0,aiSeen=new Set();
 let selectedAIs=new Set(),pendingPasted=[],pendingFiles=[],streamEls={},liveThoughts={};
 const WS=()=>hub.replace(/^http/,'ws');
 
+
+const canRoom=p=>!!(roomInfo&&(roomInfo.isOwner||(roomInfo.perms&&roomInfo.perms[p])));
+function updStopBtn(){
+  const b=$('stopBtn');if(!b)return;
+  const ok=canRoom('stop');
+  b.classList.toggle('hide',!ok);
+}
+function startStopCooldown(ms=15000){
+  const b=$('stopBtn');if(!b)return;
+  clearInterval(stopCdIv);
+  let left=Math.ceil(ms/1000);
+  const orig=b.innerHTML;
+  b.disabled=true;b.textContent=left+'s';
+  stopCdIv=setInterval(()=>{
+    left--;
+    if(left<=0){clearInterval(stopCdIv);stopCdIv=0;b.disabled=false;b.innerHTML=orig;return}
+    b.textContent=left+'s';
+  },1000);
+}
+let lastPres='on';
+function sendPresence(force=false){
+  if(!ws||ws.readyState!==1||!room)return;
+  const st=(document.hidden||!document.hasFocus())?'afk':'on';
+  if(!force&&st===lastPres)return;
+  lastPres=st;
+  try{ws.send(JSON.stringify({t:'presence',state:st}))}catch{}
+}
+document.addEventListener('visibilitychange',()=>sendPresence());
+window.addEventListener('blur',()=>sendPresence());
+window.addEventListener('focus',()=>sendPresence());
+window.addEventListener('beforeunload',()=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify({t:'leave'}))}catch{}});
+
 function updRoomHeader(){
   $('rn').textContent=(roomInfo.title||'Phòng')+(roomInfo.hasPass?' [MK]':'')+(roomInfo.friendsOnly?' [Bạn bè]':'');
   $('rcode').textContent='Mã: '+room+' ⧉';
-  document.title=(roomInfo.title||'Phòng')+' · AI Room';
+  document.title=(roomInfo.title||'Phòng')+' · AI Room';updStopBtn();
 }
 async function enter(code,password=''){
   if(room&&room!==code)leaveRoomLocal();
@@ -1297,7 +1359,7 @@ async function enter(code,password=''){
     return enter(code,pw);
   }
   if(r.err){if(r.status===404)loadRooms();return toast(r.err,'bad',5000)}
-  room=r.room;roomInfo={title:r.title,mine:r.mine,isOwner:r.isOwner,hasPass:r.hasPass,friendsOnly:r.friendsOnly};
+  room=r.room;roomInfo={title:r.title,mine:r.mine,isOwner:r.isOwner,perms:r.perms||{},allPerms:r.allPerms||{},hasPass:r.hasPass,friendsOnly:r.friendsOnly};
   leaving=false;retry=0;gotHist=false;activeChan='general';unreadByChan={};allMsgs=[];liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];renderTray();
   $('lobby').classList.add('hide');$('roomView').classList.remove('hide');tab('room');
   updRoomHeader();resetChat();connect();setTimeout(()=>$('msg').focus(),50);
@@ -1305,7 +1367,7 @@ async function enter(code,password=''){
 function reloadRoomHist(){if(ws&&ws.readyState===1){ws.close();connect()}}
 function connect(){
   const w=ws=new WebSocket(WS()+`/ws?token=${encodeURIComponent(tok)}&room=${room}`);
-  w.onopen=()=>{retry=0;setConn(true)};
+  w.onopen=()=>{retry=0;setConn(true);sendPresence(true)};
   w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}onWs(m)};
   w.onclose=ev=>{if(w!==ws)return;setConn(false);if(leaving)return;onClosed(ev.code)};
 }
@@ -1313,6 +1375,7 @@ async function onClosed(code){
   if(code===4401)return forceLogout('Phiên đăng nhập đã hết hạn');
   if(code===4403){toast('Bạn không thể ở trong phòng này (đã bị chặn hoặc không có quyền).','bad',5500);leaveRoomLocal();return loadRooms()}
   if(code===4408){toast('Chủ phòng đã mời bạn ra khỏi phòng.','bad',5500);leaveRoomLocal();return loadRooms()}
+  if(code===4410){toast('Tài khoản của bạn vừa vào phòng trên thiết bị/tab khác nên đã thoát phòng này.','info',5500);leaveRoomLocal();return loadRooms()}
   if(code===4404||code===4001){toast('Phòng đã bị xóa hoặc hết hạn.','bad',5500);leaveRoomLocal();return loadRooms()}
   if(code===4409){toast('Tên bị trùng trong phòng, không thể vào.','bad');return leaveRoomLocal()}
   if(code===4429){toast('Phòng đã đầy.','bad');return leaveRoomLocal()}
@@ -1323,15 +1386,15 @@ async function onClosed(code){
 }
 function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span class="ct">Đã kết nối</span>':'<span class="dot off"></span><span class="ct">Mất kết nối…</span>'}
 function leaveRoomLocal(){
-  leaving=true;stopAll();if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
+  leaving=true;stopAll();if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({t:'leave'}))}catch{}}if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
   $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
-  ags={};tks=[];pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};
+  ags={};tks=[];pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
 
 function onWs(m){
   if(m.t==='hist'){
-    allMsgs=m.msgs||[];unreadByChan={};
+    typers=[];allMsgs=m.msgs||[];unreadByChan={};
     renderChannelView(true);
     notes=(m.notes||[]).concat(notes.filter(n=>n.agent==='web'));updMail();
     if(m.room){Object.assign(roomInfo,m.room);updRoomHeader()}
@@ -1351,18 +1414,22 @@ function onWs(m){
     onThoughtMsg(m);
   }else if(m.t==='stream'){
     onStreamMsg(m);
-  }else if(m.t==='stop'){
+  }else if(m.t==='toast'){toast(m.text||'',m.kind||'info',4000)}else if(m.t==='afk_offline'){toast('Bạn đã chuyển sang Offline do AFK quá 5 phút','bad',5000);pushSysNotif('afk','Bạn đã chuyển sang Offline',`AFK quá 5 phút trong phòng ${m.title||m.room}`,{room})}else if(m.t==='stop'){if(m.cooldownMs)startStopCooldown(m.cooldownMs);
     Object.values(streamEls).forEach(el=>el.remove());streamEls={};liveThoughts={};
     Object.values(ags).forEach(g=>{g.busy=false;g.activeSkill=''});drawTyping();drawSide();
   }else if(m.t==='skill_status'){
     if(ags[m.agent])ags[m.agent].activeSkill=m.active?m.skill:'';
     drawTyping();drawSide();
+  }else if(m.t==='typing'){
+    typers=m.list||[];drawTyping();
+  }else if(m.t==='denied'){
+    toast(`AI “${m.agent}” ${m.perm==='friends'?'chỉ cho bạn bè của chủ AI dùng':'chỉ chủ AI được dùng'} (chủ: ${m.owner})`,'bad',4500);
   }else if(m.t==='room_meta'){
     Object.assign(roomInfo,m);updRoomHeader();
   }else if(m.t==='note'){
     notes.push(m.n);updMail();toast(`${m.n.agent}: ${m.n.text}`,'bad',5500);if(popKind==='mail')renderPop();
   }else if(m.t==='state'){
-    ags=m.agents||{};tks=m.tasks||[];pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};
+    ags=m.agents||{};tks=m.tasks||[];pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
     $('tot').textContent=(m.total||0)+' token';
     Object.keys(ags).forEach(n=>aiSeen.add(n));
     for(const n of [...selectedAIs])if(!ags[n])selectedAIs.delete(n);
@@ -1456,7 +1523,7 @@ function drawChanBar(){
   $('msg').placeholder=`Nhắn riêng trong ô việc #${tid}…`;
 }
 function openChannel(ch){
-  activeChan=ch||'general';
+  sendTyping(false);activeChan=ch||'general';drawTyping();
   delete unreadByChan[activeChan];
   renderChannelView(true);
   drawChanBar();drawSide();drawPinned();
@@ -1508,21 +1575,52 @@ function renderLiveStreamEl(sid,from,text,steps,ts){
     box.appendChild(wrap);
     el=streamEls[sid]=wrap;
   }
-  el.querySelector('.tb-slot').innerHTML=renderThinkHTML(steps,true);
-  el.querySelector('.sb').innerHTML=text?md(text):'';
+  const sk=steps.length+'|'+(steps.length?steps[steps.length-1]:'');
+  if(el._sk!==sk){el.querySelector('.tb-slot').innerHTML=renderThinkHTML(steps,true);el._sk=sk}
+  if(el._tx!==text){
+    const sb=el.querySelector('.sb');
+    // phần đã xong (trước dòng trống cuối, không nằm giữa khối code) chỉ dựng 1 lần, chỉ vẽ lại phần đuôi
+    let cut=text.lastIndexOf('\n\n'),pre='',tail=text;
+    if(cut>0&&((text.slice(0,cut).match(/```/g)||[]).length%2===0)){pre=text.slice(0,cut);tail=text.slice(cut+1)}
+    if(!sb._pre||!sb._pre.length||!pre.startsWith(sb._pre)||!pre){
+      sb.innerHTML=pre?`<span class="sp">${md(pre)}</span><span class="st">${md(tail)}</span>`:`<span class="sp"></span><span class="st">${md(tail)}</span>`;sb._pre=pre;
+    }else{
+      if(pre.length>sb._pre.length){
+        const more=pre.slice(sb._pre.length);
+        sb.querySelector('.sp').insertAdjacentHTML('beforeend',md(more.replace(/^\n/,'')));sb._pre=pre;
+      }
+      sb.querySelector('.st').innerHTML=md(tail);
+    }
+    el._tx=text;
+  }
   if(stick)scrollEnd(true);
 }
+const liveDirty=new Set(),liveLast={};let liveRaf=0;
+function scheduleLive(sid){liveDirty.add(sid);if(!liveRaf)liveRaf=requestAnimationFrame(flushLive)}
+function flushLive(){
+  liveRaf=0;const now=performance.now();
+  for(const sid of [...liveDirty]){
+    const lt=liveThoughts[sid];
+    if(!lt||(lt.channel||'general')!==activeChan){liveDirty.delete(sid);continue}
+    const gap=(lt.text||'').length>3000?180:90;
+    if(now-(liveLast[sid]||0)<gap)continue;
+    liveLast[sid]=now;liveDirty.delete(sid);
+    renderLiveStreamEl(sid,lt.from,lt.text||'',lt.steps||[],lt.ts);
+  }
+  if(liveDirty.size)liveRaf=requestAnimationFrame(flushLive);
+}
+const liveClear=sid=>{liveDirty.delete(sid);delete liveLast[sid]};
 function onThoughtMsg(m){
   const ch=m.channel||'general';
-  if(m.done){const hadText=liveThoughts[m.streamId]&&liveThoughts[m.streamId].text;delete liveThoughts[m.streamId];if(!hadText&&streamEls[m.streamId]){streamEls[m.streamId].remove();delete streamEls[m.streamId]}return}
+  if(m.done){liveClear(m.streamId);const hadText=liveThoughts[m.streamId]&&liveThoughts[m.streamId].text;delete liveThoughts[m.streamId];if(!hadText&&streamEls[m.streamId]){streamEls[m.streamId].remove();delete streamEls[m.streamId]}return}
   const cur=liveThoughts[m.streamId]||{from:m.from,channel:ch,text:'',steps:[],ts:m.ts||Date.now()};
   cur.steps=m.steps||[];cur.channel=ch;liveThoughts[m.streamId]=cur;
-  if(ch===activeChan)renderLiveStreamEl(m.streamId,cur.from,cur.text,cur.steps,cur.ts);
+  if(ch===activeChan)scheduleLive(m.streamId);
 }
 function onStreamMsg(m){
   const ch=m.channel||'general';
   if(m.done){
-    delete liveThoughts[m.streamId];
+    liveClear(m.streamId);delete liveThoughts[m.streamId];
     const el=streamEls[m.streamId];
     if(el){el.remove();delete streamEls[m.streamId]}
     if(m.msg){
@@ -1536,7 +1634,7 @@ function onStreamMsg(m){
   const cur=liveThoughts[m.streamId]||{from:m.from,channel:ch,text:'',steps:[],ts:m.ts||Date.now()};
   cur.text=m.text||'';if(Array.isArray(m.thoughts)&&m.thoughts.length)cur.steps=m.thoughts;
   cur.channel=ch;liveThoughts[m.streamId]=cur;
-  if(ch===activeChan)renderLiveStreamEl(m.streamId,cur.from,cur.text,cur.steps,cur.ts);
+  if(ch===activeChan)scheduleLive(m.streamId);
 }
 
 function drawPinned(){
@@ -1553,7 +1651,7 @@ function drawSide(){
     return`<div class="ai" data-act="mention" data-n="${esc(n)}" title="${esc(g.role||'Bấm để @'+n)}">${avHTML(n,g.av,'sm')}<div class="t"><b>${esc(n)}</b><small>${esc(g.owner)}${g.model?' · '+esc(g.model):''}${g.activeSkill?' · '+esc(g.activeSkill):(g.src==='zeroscript'?'':' · '+g.tokens+' token')}</small></div><span class="st ${cls}">${esc(g.busy&&g.state==='rảnh'?'đang nghĩ':g.state)}</span></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có AI. Bấm “Bật AI”.</div>';
   $('tk').innerHTML=tks.map(t=>{const ch='task:'+t.id,un=unreadByChan[ch]||0,onC=activeChan===ch;
     return`<div class="task ${t.state==='xong'?'done':''} ${onC?'active':''}" data-act="openChan" data-ch="${ch}" title="Bấm để mở ô chat riêng của việc này"><span class="id">#${t.id}</span><div style="flex:1;min-width:0"><div class="tt" style="overflow-wrap:anywhere">${esc(t.title)}${un&&!onC?`<span class="task-unread">${un>9?'9+':un}</span>`:''}</div>${t.role?`<span class="role-tag">Vai trò: ${esc(t.role)}</span>`:''}<br><small class="mut">${esc(t.state)}${t.who?' · '+esc(t.who):''}</small></div><button class="tdel" data-act="delTask" data-id="${t.id}" title="Xóa việc" type="button">✕</button></div>`}).join('')||'<div class="mut" style="font-size:12px">Chưa có việc</div>';
-  $('us').innerHTML=usersOn.map(n=>`<div class="ai" data-act="userProfile" data-u="${esc(n)}">${avHTML(n,userAvs[n]||(n===me?myAv:''),'sm')}<div class="t"><b>${esc(n)}</b>${n===me?'<small>bạn</small>':''}</div><span class="live"></span></div>`).join('');
+  $('us').innerHTML=usersOn.map(n=>{const st=userStates[n]||'on';const dotCls=st==='afk'?'idle':st==='off'?'off':'';const lbl=st==='afk'?'AFK':st==='off'?'Off':'On';return`<div class="ai" data-act="userProfile" data-u="${esc(n)}">${avHTML(n,userAvs[n]||(n===me?myAv:''),'sm')}<div class="t"><b>${esc(n)}</b>${n===me?'<small>bạn</small>':''}</div><span class="u-st ${st}"><span class="live ${dotCls}"></span>${lbl}</span></div>`}).join('');
 }
 
 function drawAiPick(){
@@ -1567,10 +1665,27 @@ function drawAiPick(){
     (selectedAIs.size?`<button class="link" data-act="clearAiPick" type="button" style="font-size:11.5px">Bỏ chọn</button>`:'');
 }
 
+let typers=[],tyAt=0,tyOn=false;
+function sendTyping(on){
+  if(!ws||ws.readyState!==1||!room)return;
+  const now=Date.now();
+  if(on){if(now-tyAt<2500)return;tyAt=now;tyOn=true}else{if(!tyOn)return;tyOn=false;tyAt=0}
+  ws.send(JSON.stringify({t:'typing',on,channel:activeChan}));
+}
+function typingText(){
+  const names=[...new Set(typers.filter(x=>(x.c||'general')===activeChan).map(x=>x.n))];
+  if(!names.length)return'';
+  if(names.length===1)return`${names[0]} đang gõ tin nhắn...`;
+  if(names.length===2)return`${names[0]} và ${names[1]} đang gõ tin nhắn...`;
+  return`${names[0]}, ${names[1]} và ${names.length-2} người khác đang gõ tin nhắn...`;
+}
 function drawTyping(){
   const skills=Object.entries(ags).filter(([,g])=>g.activeSkill).map(([n,g])=>`<span class="skill-live">${ico('sparkle',13)} ${esc(n)} đang dùng skill ${esc(g.activeSkill)}…</span>`);
   const busy=Object.entries(ags).filter(([,g])=>(g.busy||g.state==='đang làm')&&!g.activeSkill).map(([n])=>n);
-  const parts=[...skills];
+  const parts=[];
+  const tt=typingText();
+  if(tt)parts.push(`<span class="dots"><i></i><i></i><i></i></span><span>${esc(tt)}</span>`);
+  parts.push(...skills);
   if(busy.length)parts.push(`<span class="dots"><i></i><i></i><i></i></span><span>${esc(busy.join(', '))} đang xử lý…</span>`);
   $('typing').innerHTML=parts.join('');
 }
@@ -1635,7 +1750,7 @@ function snd(){
   if(pendingFiles.length)payload.attachments=pendingFiles.map(f=>f.id);
   if(selectedAIs.size)payload.targets=[...selectedAIs];
   if(S(payload)){
-    $('msg').value='';pendingPasted=[];pendingFiles=[];renderTray();autoSize();closeMention();
+    $('msg').value='';pendingPasted=[];pendingFiles=[];renderTray();autoSize();closeMention();tyOn=false;tyAt=0;
   }
 }
 function autoSize(){const t=$('msg');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,170)+'px'}
@@ -1718,13 +1833,13 @@ function drawCfg(){
       <button class="btn ${run[a.name]?'':'g'} sm" data-act="tg" data-i="${i}" type="button">${run[a.name]?'Tắt':'Bật'}</button><button class="btn g sm" data-act="ed" data-i="${i}" type="button">Sửa</button><button class="btn d sm" data-act="da" data-i="${i}" type="button">Xóa</button></div>`}).join('')||'<div class="empty">Chưa có AI nào.</div>';
   drawAiBtn();
 }
-function clrF(){editIdx=-1;curAv='';curSkills=[];$('an').value=$('am').value=$('ar').value=$('aim').value=$('afm').value='';$('aik').value=$('afk').value='';$('ath').value='auto';$('aw').checked=true;$('aiImg').checked=true;$('au').checked=false;$('avf').value='';$('avp').outerHTML='<span id="avp" class="av">?</span>';$('fh').textContent='Tạo AI';drawSkills()}
-function ed(i){const a=cfg.agents[i];editIdx=i;curAv=a.av||'';curSkills=JSON.parse(JSON.stringify(a.skills||[]));$('an').value=a.name;$('ak').value=a.key;fm();$('am').value=a.model;$('ar').value=a.role||'';$('aik').value=a.imgKey||'';$('aim').value=a.imgModel||'';$('afm').value=a.fallbackModels||'';$('afk').value=a.fallbackKey||'';$('ath').value=a.thinking||'auto';$('aw').checked=!!a.web;$('aiImg').checked=a.imgGen!==false;$('au').checked=!!a.auto;
+function clrF(){editIdx=-1;curAv='';curSkills=[];$('an').value=$('am').value=$('ar').value=$('aim').value=$('afm').value='';$('aik').value=$('afk').value='';$('ath').value='auto';$('aperm').value='all';$('aw').checked=true;$('aiImg').checked=true;$('au').checked=false;$('avf').value='';$('avp').outerHTML='<span id="avp" class="av">?</span>';$('fh').textContent='Tạo AI';drawSkills()}
+function ed(i){const a=cfg.agents[i];editIdx=i;curAv=a.av||'';curSkills=JSON.parse(JSON.stringify(a.skills||[]));$('an').value=a.name;$('ak').value=a.key;fm();$('am').value=a.model;$('ar').value=a.role||'';$('aik').value=a.imgKey||'';$('aim').value=a.imgModel||'';$('afm').value=a.fallbackModels||'';$('afk').value=a.fallbackKey||'';$('ath').value=a.thinking||'auto';$('aperm').value=a.perm||'all';$('aw').checked=!!a.web;$('aiImg').checked=a.imgGen!==false;$('au').checked=!!a.auto;
   $('avp').outerHTML=avHTML(a.name,a.av).replace('class="av ','id="avp" class="av ');$('fh').textContent='Sửa AI: '+a.name;drawSkills();$('an').scrollIntoView({behavior:'smooth',block:'center'})}
 async function da(i){if(!await ask({title:`Xóa AI “${cfg.agents[i].name}”?`,ok:'Xóa',danger:true}))return;const n=cfg.agents[i].name;if(run[n])run[n].w.close();cfg.agents.splice(i,1);sv();drawCfg()}
 function saveA(){
   const name=$('an').value.replace(/[^\p{L}\d_-]/gu,'').slice(0,24);
-  const a={name,key:$('ak').value,model:$('am').value.trim(),fallbackModels:$('afm').value.trim(),fallbackKey:$('afk').value,thinking:$('ath').value||'auto',role:$('ar').value.trim(),imgKey:$('aik').value,imgModel:$('aim').value.trim(),skills:JSON.parse(JSON.stringify(curSkills)),web:$('aw').checked,imgGen:$('aiImg').checked,auto:$('au').checked,av:curAv};
+  const a={name,key:$('ak').value,model:$('am').value.trim(),fallbackModels:$('afm').value.trim(),fallbackKey:$('afk').value,thinking:$('ath').value||'auto',perm:$('aperm').value||'all',role:$('ar').value.trim(),imgKey:$('aik').value,imgModel:$('aim').value.trim(),skills:JSON.parse(JSON.stringify(curSkills)),web:$('aw').checked,imgGen:$('aiImg').checked,auto:$('au').checked,av:curAv};
   if(!name||!a.key||!a.model)return toast('AI cần có tên, key và model','bad');
   const kObj=cfg.keys.find(x=>x.id===a.key);
   if(kObj&&!tierAllows(kObj.tier,kObj.provider,a.model)){
@@ -1783,7 +1898,7 @@ function tierAllows(keyTier,provider,modelId){
   const req=TIER_RANK[modelMinTier(provider,modelId)]??0;
   return cur>=req;
 }
-const TIER_LIMITS={free:{minMs:3000,maxConc:1},pro:{minMs:1200,maxConc:2},ultra:{minMs:300,maxConc:4}};
+const TIER_LIMITS={free:{minMs:2000,maxConc:1},pro:{minMs:600,maxConc:2},ultra:{minMs:150,maxConc:4}};
 const keyQueues=new Map();
 function getKeyState(k){
   const id=k.id||k.key.slice(-8),lim=TIER_LIMITS[k.tier||'free']||TIER_LIMITS.free;
@@ -1803,8 +1918,9 @@ async function withKeyPace(k,sig,fn){
   try{
     const now=Date.now(),gap=st.nextAt-now;
     if(gap>0)await waitAbort(gap,sig);
-    st.nextAt=Date.now()+lim.minMs;
-    return await fn();
+    st.nextAt=Date.now()+lim.minMs+(st.extra||0);
+    try{const r=await fn();st.extra=Math.max(0,(st.extra||0)-400);return r}
+    catch(e){if(e&&e.status===429)st.extra=Math.min(6000,(st.extra||0)+1500);throw e}
   }finally{
     st.active--;
     if(st.waiters.length)st.waiters.shift().res();
@@ -1863,7 +1979,7 @@ const OA=b=>({
   addImages:(ms,imgs,label)=>ms.push({role:'user',content:[{type:'text',text:label},...imgs.map(im=>({type:'image_url',image_url:{url:`data:${im.mime};base64,${im.b64}`}}))]}),
   step:async(k,m,sys,ms,T,onDelta,sig,onThought=()=>{},thinkLvl='auto')=>{
     const body={model:m,stream:true,messages:[{role:'system',content:sys},...ms],tools:T.map(t=>({type:'function',function:{name:t.name,description:t.d,parameters:sc(t)}}))};
-    if(thinkLvl&&thinkLvl!=='auto')body.reasoning_effort=thinkLvl;
+    if(thinkLvl&&thinkLvl!=='auto')body.reasoning_effort=thinkLvl==='off'?'minimal':thinkLvl;
     let r=await fetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)});
     if(r.status===400&&body.reasoning_effort){delete body.reasoning_effort;r=await fetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)})}
     if(!r.ok){const j=await r.json().catch(()=>({}));const e=Error(JSON.stringify(j.error||j).split(k).join('****'));e.status=r.status;e.retryAfter=parseRetryAfter(r);throw e}
@@ -1899,8 +2015,8 @@ const P={
     step:async(k,m,sys,ms,T,onDelta,sig,onThought=()=>{},thinkLvl='auto')=>{
       const body={systemInstruction:{parts:[{text:sys}]},contents:ms,tools:[{functionDeclarations:T.map(t=>({name:t.name,description:t.d,parameters:sc(t,1)}))}]};
       if(thinkLvl&&thinkLvl!=='auto'){
-        const bud={low:1024,medium:8192,high:24576}[thinkLvl]||8192;
-        body.generationConfig={thinkingConfig:{thinkingBudget:bud,includeThoughts:true}};
+        const bud={off:0,low:1024,medium:8192,high:24576}[thinkLvl]??8192;
+        body.generationConfig={thinkingConfig:thinkLvl==='off'?{thinkingBudget:0}:{thinkingBudget:bud,includeThoughts:true}};
       }
       let r=await fetch(`${G}/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:sig,headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify(body)});
       if(r.status===400&&body.generationConfig){delete body.generationConfig;r=await fetch(`${G}/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:sig,headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify(body)})}
@@ -1926,7 +2042,7 @@ const P={
     addImages:(ms,imgs,label)=>ms.push({role:'user',content:[{type:'text',text:label},...imgs.map(im=>({type:'image',source:{type:'base64',media_type:im.mime,data:im.b64}}))]}),
     step:async(k,m,sys,ms,T,onDelta,sig,onThought=()=>{},thinkLvl='auto')=>{
       const body={model:m,max_tokens:4096,stream:true,system:sys,messages:ms,tools:T.map(t=>({name:t.name,description:t.d,input_schema:sc(t)}))};
-      if(thinkLvl&&thinkLvl!=='auto'){
+      if(thinkLvl&&thinkLvl!=='auto'&&thinkLvl!=='off'){
         const bud={low:2048,medium:6144,high:12288}[thinkLvl]||4096;
         body.max_tokens=bud+4096;body.thinking={type:'enabled',budget_tokens:bud};
       }
@@ -2058,7 +2174,7 @@ function boot(a){
   w.onopen=()=>{
     if(a.av)R.tx({t:'avatar',d:a.av});
     const sks=(a.skills||[]).filter(s=>s.enabled!==false).map(s=>({name:s.name,desc:s.desc||''}));
-    R.tx({t:'agent_meta',role:a.role||'',model:a.model||'',skills:sks});
+    R.tx({t:'agent_meta',role:a.role||'',model:a.model||'',perm:a.perm||'all',skills:sks});
     drawCfg();
   };
   w.onclose=ev=>{R.stop=1;if(R.abort)R.abort.abort();if(run[a.name]===R)delete run[a.name];if(ev.code===4409)toast(`AI “${a.name}” bị trùng tên trong phòng`,'bad');drawCfg()};
@@ -2074,6 +2190,7 @@ function boot(a){
       if(R.busy&&R.abort&&targeted){R.again=1;R.abort.abort()}
     }
     else if(m.t==='wake'){
+      if(m.greet)R.hist=[...R.hist,`[Chat chung] hệ thống: ${m.text}`].slice(-30);
       if(typeof m.debateLeft==='number')R.debateLeft=m.debateLeft;
       R.wakeChan=m.channel||'general';
       if(R.busy)R.again=1;else think(a,k,R);
@@ -2133,7 +2250,7 @@ Quy tắc phối hợp, kênh chat & tiết kiệm token:
     const onDelta=txt=>{
       if(R.stop||ac.signal.aborted)return;
       const now=Date.now();
-      if(now-lastSent>65){lastSent=now;streamedAny=true;R.tx({t:'stream',streamId:sid,channel:replyChan,text:txt,thoughts:flushThoughts(),done:false})}
+      if(now-lastSent>(txt.length>6000?250:txt.length>2500?150:90)){lastSent=now;streamedAny=true;R.tx({t:'stream',streamId:sid,channel:replyChan,text:txt,thoughts:flushThoughts(),done:false})}
     };
     let o,lastErr=null;
     const modelChain=[a.model,...String(a.fallbackModels||'').split(',').map(x=>x.trim()).filter(Boolean)];
@@ -2389,7 +2506,7 @@ function setSide(open){
 }
 on('sideBtn',()=>setSide());on('sideBg',()=>setSide(false));on('sideCloseBtn',()=>setSide(false));
 on('aiToggle',()=>{if(Object.keys(run).length)stopAll();else if(!cfg.agents.length){toast('Bạn chưa có AI nào. Hãy tạo ở tab “Key & AI”.','bad');tab('cfg')}else bootAll();setTimeout(drawAiBtn,400)});
-on('sendBtn',snd);on('stopBtn',()=>{if(S({t:'stop'}))toast('Đã dừng tất cả AI','ok',1800)});
+on('sendBtn',snd);on('stopBtn',()=>{S({t:'stop'})});
 on('copyChat',()=>copy(chatLog.map(m=>`[${fmtT(m.ts)}] ${m.from}: ${m.text}`).join('\n'),'Đã copy cuộc trò chuyện hiện tại'));
 on('taskAdd',()=>{const v=$('nt').value.trim(),rl=$('nr').value.trim();if(v&&S({t:'task_add',title:v,role:rl})){$('nt').value='';$('nr').value=''}});
 ['nt','nr'].forEach(id=>on(id,e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('taskAdd').click()}},'keydown'));
@@ -2418,7 +2535,7 @@ cs.addEventListener('dragover',e=>{e.preventDefault();cs.classList.add('dragover
 cs.addEventListener('dragleave',()=>cs.classList.remove('dragover'));
 cs.addEventListener('drop',e=>{e.preventDefault();cs.classList.remove('dragover');if(e.dataTransfer?.files?.length)uploadFiles(e.dataTransfer.files)});
 
-on('msg',()=>{autoSize();updateMention()},'input');
+on('msg',()=>{autoSize();updateMention();sendTyping(!!$('msg').value.trim())},'input');
 on('msg',e=>{
   if(mn.open&&['ArrowDown','ArrowUp','Tab','Enter','Escape'].includes(e.key)&&!e.isComposing){
     e.preventDefault();
@@ -2428,7 +2545,7 @@ on('msg',e=>{
   }
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();snd()}
 },'keydown');
-on('msg',()=>setTimeout(closeMention,150),'blur');
+on('msg',()=>{setTimeout(closeMention,150);sendTyping(false)},'blur');
 $('mention').addEventListener('mousedown',e=>e.preventDefault());
 on('eyeBtn',()=>{const k=$('kk');k.type=k.type==='password'?'text':'password'});
 on('kp',()=>{$('kn').placeholder='Tên key, vd: '+PV[$('kp').value]+' cá nhân'});
