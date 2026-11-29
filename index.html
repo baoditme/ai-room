@@ -1985,17 +1985,27 @@ async function readSSE(resp,onData){
   }
 }
 
+const NO_TOOLS_MODELS=new Set();
 const initO=(ms,t)=>ms.push({role:'user',content:t});
 const OA=b=>({
-  models:k=>fj(b+'/models',{authorization:'Bearer '+k},0,k).then(j=>j.data.map(m=>m.id).sort()),
+  models:k=>fj(b+'/models',{authorization:'Bearer '+k},0,k).then(j=>(j.data||[]).map(m=>m.id).filter(id=>!/\b(whisper|tts|embedding|embed|rerank|moderation|prompt-guard|llama-guard|dall-e|transcribe|speech)\b/i.test(id)).sort()),
   init:initO,
   addImages:(ms,imgs,label)=>ms.push({role:'user',content:[{type:'text',text:label},...imgs.map(im=>({type:'image_url',image_url:{url:`data:${im.mime};base64,${im.b64}`}}))]}),
   step:async(k,m,sys,ms,T,onDelta,sig,onThought=()=>{},thinkLvl='auto')=>{
-    const body={model:m,stream:true,messages:[{role:'system',content:sys},...ms],tools:T.map(t=>({type:'function',function:{name:t.name,description:t.d,parameters:sc(t)}}))};
+    const mk=b+'|'+m;
+    const body={model:m,stream:true,messages:[{role:'system',content:sys},...ms]};
+    if(T&&T.length&&!NO_TOOLS_MODELS.has(mk))body.tools=T.map(t=>({type:'function',function:{name:t.name,description:t.d,parameters:sc(t)}}));
     if(thinkLvl&&thinkLvl!=='auto')body.reasoning_effort=thinkLvl==='off'?'minimal':thinkLvl;
-    let r=await fetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)});
-    if(r.status===400&&body.reasoning_effort){delete body.reasoning_effort;r=await fetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)})}
-    if(!r.ok){const j=await r.json().catch(()=>({}));const e=Error(JSON.stringify(j.error||j).split(k).join('****'));e.status=r.status;e.retryAfter=parseRetryAfter(r);throw e}
+    const post=()=>fetch(b+'/chat/completions',{method:'POST',signal:sig,headers:{'content-type':'application/json',authorization:'Bearer '+k},body:JSON.stringify(body)});
+    let r=await post(),errJ=null;
+    for(let tries=0;tries<2&&!r.ok&&(r.status===400||r.status===422);tries++){
+      errJ=await r.json().catch(()=>({}));
+      const errS=JSON.stringify(errJ.error||errJ).toLowerCase();
+      if(body.tools&&/tool|function/.test(errS)){NO_TOOLS_MODELS.add(mk);delete body.tools;errJ=null;r=await post();continue}
+      if(body.reasoning_effort){delete body.reasoning_effort;errJ=null;r=await post();continue}
+      break;
+    }
+    if(!r.ok){const j=errJ??await r.json().catch(()=>({}));const e=Error(JSON.stringify(j.error||j).split(k).join('****'));e.status=r.status;e.retryAfter=parseRetryAfter(r);throw e}
     let text='',n=0;const tc={};
     await readSSE(r,j=>{
       if(j.usage?.total_tokens)n=j.usage.total_tokens;
@@ -2032,14 +2042,23 @@ const P={
     init:(ms,t)=>ms.push({role:'user',parts:[{text:t}]}),
     addImages:(ms,imgs,label)=>ms.push({role:'user',parts:[{text:label},...imgs.map(im=>({inlineData:{mimeType:im.mime,data:im.b64}}))]}),
     step:async(k,m,sys,ms,T,onDelta,sig,onThought=()=>{},thinkLvl='auto')=>{
-      const body={systemInstruction:{parts:[{text:sys}]},contents:ms,tools:[{functionDeclarations:T.map(t=>({name:t.name,description:t.d,parameters:sc(t,1)}))}]};
+      const mk='gemini|'+m;
+      const body={systemInstruction:{parts:[{text:sys}]},contents:ms};
+      if(T&&T.length&&!NO_TOOLS_MODELS.has(mk))body.tools=[{functionDeclarations:T.map(t=>({name:t.name,description:t.d,parameters:sc(t,1)}))}];
       if(thinkLvl&&thinkLvl!=='auto'){
         const bud={off:0,low:1024,medium:8192,high:24576}[thinkLvl]??8192;
         body.generationConfig={thinkingConfig:thinkLvl==='off'?{thinkingBudget:0}:{thinkingBudget:bud,includeThoughts:true}};
       }
-      let r=await fetch(`${G}/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:sig,headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify(body)});
-      if(r.status===400&&body.generationConfig){delete body.generationConfig;r=await fetch(`${G}/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:sig,headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify(body)})}
-      if(!r.ok){const j=await r.json().catch(()=>({}));const e=Error(JSON.stringify(j.error||j).split(k).join('****'));e.status=r.status;e.retryAfter=parseRetryAfter(r);throw e}
+      const post=()=>fetch(`${G}/${m}:streamGenerateContent?alt=sse`,{method:'POST',signal:sig,headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify(body)});
+      let r=await post(),errJ=null;
+      for(let tries=0;tries<2&&!r.ok&&r.status===400;tries++){
+        errJ=await r.json().catch(()=>({}));
+        const errS=JSON.stringify(errJ.error||errJ).toLowerCase();
+        if(body.tools&&/tool|function/.test(errS)){NO_TOOLS_MODELS.add(mk);delete body.tools;errJ=null;r=await post();continue}
+        if(body.generationConfig){delete body.generationConfig;errJ=null;r=await post();continue}
+        break;
+      }
+      if(!r.ok){const j=errJ??await r.json().catch(()=>({}));const e=Error(JSON.stringify(j.error||j).split(k).join('****'));e.status=r.status;e.retryAfter=parseRetryAfter(r);throw e}
       let text='',n=0;const parts=[],calls=[];
       await readSSE(r,j=>{
         if(j.usageMetadata?.totalTokenCount)n=j.usageMetadata.totalTokenCount;
