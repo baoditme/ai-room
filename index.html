@@ -188,7 +188,8 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 #msgs .sb .sp,#msgs .sb .st{display:contents}
 #typing{flex:none;min-height:22px;padding:2px max(14px,calc((100% - 860px)/2));font-size:12px;color:var(--mut);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .skill-live{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;color:#d8ccff;border:1px solid #4c3fb0;background:linear-gradient(90deg,#1e1945,#302475,#1e1945);background-size:200% 100%;animation:pop .2s,shimmer 2.2s linear infinite}
-.dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--acc2);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.ty-row{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.dots{display:inline-flex;gap:3px;flex:none}.dots i{width:5px;height:5px;border-radius:50%;background:var(--acc2);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 .comp{flex:none;padding:4px max(12px,calc((100% - 860px)/2)) 11px;position:relative}
 #aiPick{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 .ai-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 5px;border-radius:99px;background:#0d172a;border:1px solid #243552;color:var(--mut);font-size:12px;cursor:pointer;transition:.14s;user-select:none}
@@ -262,6 +263,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 
 
 .svg-ic{width:15px;height:15px;display:inline-block;vertical-align:-2.5px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.to-ai-pill{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;color:#c7bcff;background:#1d1b44;border:1px solid #3c3485;padding:0 6px;border-radius:99px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tok-pill{font-size:10.5px;color:var(--mut);background:#0c1527;border:1px solid #1e2e4d;padding:0 6px;border-radius:99px;font-family:ui-monospace,monospace}
 .tray-img{position:relative;width:78px;height:78px;border-radius:14px;overflow:visible;border:1px solid #2c3e60;background:#0a1222;animation:pop .18s both;flex:none}
 .tray-img img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
@@ -534,6 +536,8 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get:k=>{try{return localStorage.getItem(k)||''}catch{return''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 const fmtT=ts=>new Date(ts).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+const fmtGender=g=>g==='male'?'Nam':g==='female'?'Nữ':'Không tiết lộ';
+const fmtDateShort=ts=>ts?new Date(ts).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
 const fmtDay=d=>d.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
 const fmtBytes=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB';
 const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -543,7 +547,7 @@ const on=(id,fn,ev='click')=>$(id).addEventListener(ev,fn);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const rndId=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 
-let hub=store.get('hub'),tok=store.get('tok'),me=store.get('me'),myAv='',myEmail='',admin=false,pendingFr=0;
+let hub=store.get('hub'),tok=store.get('tok'),me=store.get('me'),myAv='',myEmail='',myGender='unspecified',myCreatedAt=0,admin=false,pendingFr=0;
 let deviceId=store.get('airoomDevice');
 if(!deviceId){deviceId=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36));store.set('airoomDevice',deviceId)}
 let cfg={keys:[],agents:[]};try{const c=JSON.parse(store.get('air')||'{}');if(c&&Array.isArray(c.keys))cfg.keys=c.keys;if(c&&Array.isArray(c.agents))cfg.agents=c.agents}catch{}
@@ -995,7 +999,12 @@ function openProfileSettings(initTab='profile'){
         <div class="stack grow" style="gap:5px">
           <div class="row"><label class="btn g sm" for="myAvIn" style="cursor:pointer">Đổi avatar</label><input id="myAvIn" type="file" accept="image/*" hidden>${myAv?'<button class="btn d sm" id="clrMyAv" type="button">Xóa ảnh</button>':''}</div>
           <small class="mut">Email: ${esc(myEmail||'(chưa có)')}</small>
+          <small class="mut">Ngày tạo tài khoản: ${esc(fmtDateShort(myCreatedAt))}</small>
         </div>
+      </div>
+      <div style="border-top:1px solid var(--line);padding-top:10px" class="row" style="justify-content:space-between">
+        <b style="font-size:13px">Giới tính</b>
+        <select id="myGenSel" style="width:auto;min-width:155px"><option value="unspecified" ${myGender==='unspecified'?'selected':''}>Không tiết lộ</option><option value="male" ${myGender==='male'?'selected':''}>Nam</option><option value="female" ${myGender==='female'?'selected':''}>Nữ</option></select>
       </div>
       <div style="border-top:1px solid var(--line);padding-top:10px" class="stack">
         <b style="font-size:13px">Đổi tên đăng nhập</b>
@@ -1042,6 +1051,7 @@ function openProfileSettings(initTab='profile'){
     const r=await api('/api/profile/avatar',{av:''});if(r.err)return toast(r.err,'bad');
     myAv='';updMyHeader();openProfileSettings('profile');toast('Đã xóa avatar','ok',2000);
   });
+  on('myGenSel',async e=>{const r=await api('/api/profile/gender',{gender:e.target.value});if(r.err)return toast(r.err,'bad');myGender=r.gender;toast('Đã lưu giới tính: '+fmtGender(myGender),'ok',1800)},'change');
   on('rnSave',async()=>{
     const name=$('rnIn').value.trim();if(!name)return;
     const r=await api('/api/profile/rename',{name});
@@ -1099,6 +1109,7 @@ async function openUserProfile(target){
       ${avHTML(r.user,r.av,'lg')}
       <div class="grow"><h3 style="margin:0">${esc(r.user)}</h3>
         <div class="mut" style="font-size:12.5px;margin-top:2px">${r.blockedByMe?'Bạn đã chặn người này':r.blockedMe?'Không khả dụng':(r.online?'<span class="live" style="display:inline-block;margin-right:5px"></span>Đang online':'<span class="live off" style="display:inline-block;margin-right:5px"></span>Ngoại tuyến')}${r.isFriend?' · Bạn bè':''}</div>
+        <div class="mut" style="font-size:12px;margin-top:3px">Giới tính: <b>${esc(fmtGender(r.gender))}</b> · Tham gia: <b>${esc(fmtDateShort(r.createdAt))}</b></div>
       </div>
     </div>
     ${r.blockedByMe?'<p>Khi chặn, cả hai bên không thể vào phòng hay đọc tin nhắn của nhau.</p>':''}
@@ -1190,7 +1201,7 @@ async function start(){
   if(tok){
     const r=await api('/api/me');
     if(r.net)return view('closed');
-    if(r.ok){me=r.user;admin=!!r.admin;myAv=r.av||'';myEmail=r.email||'';pendingFr=r.pendingReqs||0;enterApp();return}
+    if(r.ok){me=r.user;admin=!!r.admin;myAv=r.av||'';myEmail=r.email||'';myGender=r.gender||'unspecified';myCreatedAt=r.createdAt||0;pendingFr=r.pendingReqs||0;enterApp();return}
     clearAuth();
   }
   view('auth');
@@ -1556,7 +1567,7 @@ function addMsg(m,anim){
     const av=isAi?(ags[m.from]||{}).av:(userAvs[m.from]||(mine?myAv:''));
     const profAct=(!isAi&&!mine)?'userProfile':'';
     h+=`<div class="m ${mine?'mine':isAi?'bot':'other'} ${cont?'cont':''} ${anim?'in':''}" data-i="${i}" data-mid="${esc(m.id||'')}">${avHTML(m.from,av,'',profAct)}
-      <div class="mb"><div class="mh"><b class="${profAct?'clickable':''}" ${profAct?`data-act="userProfile" data-u="${esc(m.from)}"`:''}>${esc(m.from)}</b>${isAi?`<span class="tag-ai">AI ${ico('check',10)}</span>`:''}<time>${fmtT(m.ts)}</time>${m.tokens?`<span class="tok-pill">${m.tokens.toLocaleString('vi-VN')} token</span>`:''}</div>
+      <div class="mb"><div class="mh"><b class="${profAct?'clickable':''}" ${profAct?`data-act="userProfile" data-u="${esc(m.from)}"`:''}>${esc(m.from)}</b>${isAi?`<span class="tag-ai">AI ${ico('check',10)}</span>`:''}${Array.isArray(m.toAIs)&&m.toAIs.length?`<span class="to-ai-pill" title="Gửi tới: ${esc(m.toAIs.map(x=>'@'+x).join(', '))}">→ ${esc(m.toAIs.map(x=>'@'+x).join(', '))}</span>`:''}<time>${fmtT(m.ts)}</time>${m.tokens?`<span class="tok-pill">${m.tokens.toLocaleString('vi-VN')} token</span>`:''}</div>
       ${renderMsgImages(m.attachments)}${(m.text||(m.pasted&&m.pasted.length)||(m.thoughts&&m.thoughts.length)||(m.attachments&&m.attachments.some(a=>a.kind!=='image'))||(m.zsCards&&m.zsCards.length))?`<div class="bub">${renderThinkHTML(m.thoughts,false)}${renderPastedCards(m.pasted,i)}${md(m.text)}${renderAttachments(m.attachments)}${renderZsCards(m.zsCards)}<div class="macts">${m.id?`<button class="btn g xs" data-act="pinMsg" data-mid="${esc(m.id)}" type="button" title="Ghim">${ico('pin',12)}</button>`:''}<button class="btn g xs" data-act="copyMsg" type="button">Copy</button></div></div>`:''}</div></div>`;
     last.from=m.from;last.ts=m.ts;
   }
@@ -1684,9 +1695,9 @@ function drawTyping(){
   const busy=Object.entries(ags).filter(([,g])=>(g.busy||g.state==='đang làm')&&!g.activeSkill).map(([n])=>n);
   const parts=[];
   const tt=typingText();
-  if(tt)parts.push(`<span class="dots"><i></i><i></i><i></i></span><span>${esc(tt)}</span>`);
+  if(tt)parts.push(`<span class="ty-row"><span class="dots"><i></i><i></i><i></i></span><span>${esc(tt)}</span></span>`);
   parts.push(...skills);
-  if(busy.length)parts.push(`<span class="dots"><i></i><i></i><i></i></span><span>${esc(busy.join(', '))} đang xử lý…</span>`);
+  if(busy.length)parts.push(`<span class="ty-row"><span class="dots"><i></i><i></i><i></i></span><span>${esc(busy.join(', '))} đang xử lý…</span></span>`);
   $('typing').innerHTML=parts.join('');
 }
 function drawAiBtn(){
