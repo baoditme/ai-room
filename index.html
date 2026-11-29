@@ -857,7 +857,7 @@ function connectZsWs(url){
     w.onerror=()=>{clearTimeout(to);finish(false)};
     w.onclose=()=>{
       clearTimeout(to);
-      if(zsWs===w){zsWs=null;zsState.bridgeOk=false;zsState.studioOk=false;zsState.reason='Bridge đã ngắt kết nối';if(zsCfg.on){zsCfg.on=false;saveZs()}updZsBtn();if(popKind==='zs')renderPop()}
+      if(zsWs===w){zsWs=null;zsState.bridgeOk=false;zsState.studioOk=false;zsState.reason='Bridge tạm ngắt kết nối (sẽ tự nối lại)';updZsBtn();if(popKind==='zs')renderPop()}
       finish(false);
     };
   });
@@ -891,7 +891,11 @@ async function toggleZeroScript(){
   if(popKind==='zs')renderPop();
 }
 async function callZeroScriptTool(tool,args={}){
-  if(!zsCfg.on||!zsWs||zsWs.readyState!==1)throw new Error('Bridge Roblox Studio chưa kết nối WebSocket');
+  if(!zsCfg.on)throw new Error('Bridge Roblox Studio đang tắt');
+  if(!zsWs||zsWs.readyState!==1){
+    const ok=await connectZsWs(normZsUrl(zsCfg.url));
+    if(!ok||!zsWs||zsWs.readyState!==1)throw new Error('Không kết nối được ZeroScript Bridge tại '+zsCfg.url+' (hãy chạy start.bat)');
+  }
   const id='zs_'+rndId();
   const tn=String(tool||'').trim();
   const nativeMap={ping:{id,type:'ping'},studio_status:{id,type:'studio_status'},list_tools:{id,type:'list_tools'},list_skills:{id,type:'list_skills'},get_logs:{id,type:'get_logs'}};
@@ -3194,5 +3198,6 @@ on('kp',()=>{$('kn').placeholder='Tên key, vd: '+PV[$('kp').value]+' cá nhân'
 on('syncNowBtn',()=>loadServerSync(false));on('addKeyBtn',addK);on('saveAiBtn',saveA);on('clrAiBtn',clrF);on('ak',fm,'change');on('addSkillBtn',()=>openSkillEditor(-1));
 on('allBtn',()=>{Object.keys(run).length?stopAll():bootAll()});
 on('kk',e=>{if(e.key==='Enter')addK()},'keydown');
+if(zsCfg.on)setTimeout(()=>connectZsWs(normZsUrl(zsCfg.url)),600);
 start();
 </script></body></html>
