@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; media-src 'self' https: http: blob: data:; connect-src 'self' https: http: ws: wss:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data: blob:; media-src 'self' https: http: blob: data:; connect-src 'self' https: http: ws: wss:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#7c5cff">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -408,11 +408,68 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .poll-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:11px;font-size:12px;color:#94a3b8}
 .poll-opt-row{display:flex;align-items:center;gap:6px}
 
-</style></head><body>
+
+#officeWin{position:fixed;right:18px;bottom:18px;width:min(700px,calc(100vw - 24px));height:min(470px,calc(100dvh - 80px));min-width:300px;min-height:240px;z-index:88;background:#160d2e;border:1.5px solid #5b3bb8;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.65);display:flex;flex-direction:column;overflow:hidden}
+#officeWin.full{inset:10px !important;width:calc(100vw - 20px) !important;height:calc(100dvh - 20px) !important}
+#officeDrag{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:#1f1340;border-bottom:1px solid #3c2578;cursor:move;touch-action:none;user-select:none}
+#officeStage{position:relative;flex:1;overflow:hidden;background:#160d2e;touch-action:none}
+#officeCanvas{position:absolute;inset:0;width:100%;height:100%}
+#officeLabels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.o3d-lbl{position:absolute;transform:translate(-50%,-100%);will-change:transform;display:flex;flex-direction:column;align-items:center;gap:3px}
+.o3d-bub{background:rgba(255,255,255,.95);color:#0f172a;font-size:11px;font-weight:500;padding:4px 8px;border-radius:10px;max-width:190px;text-align:center;line-height:1.3;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.o3d-tag{display:inline-flex;align-items:center;gap:4px;background:rgba(15,10,32,.84);border:1px solid rgba(167,139,250,.32);color:#f8fafc;font-size:9px;padding:1px 6px;border-radius:99px;white-space:nowrap;line-height:1.25}
+.o3d-dot{width:5.5px;height:5.5px;border-radius:50%;flex:none}
+.o3d-st{color:#c4b5fd;font-size:8.5px}
+#officeZoom{position:absolute;right:10px;bottom:10px;z-index:4;display:flex;flex-direction:column;gap:5px}
+#officeZoom button{width:34px;height:34px;border-radius:10px;border:1px solid #5b3bb8;background:rgba(24,14,52,.9);color:#f8fafc;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#officeZoom button:hover{background:#4c2ea8}
+#officeSelBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;background:#1a1036;border-top:1px solid #3c2578;font-size:12px}
+#officeResize{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;z-index:5;background:linear-gradient(135deg,transparent 50%,#7c5cff 50%);border-bottom-right-radius:14px;opacity:.7}
+.office-hint{position:fixed;top:56px;right:16px;z-index:75;background:#241552;border:1.5px solid #7c5cff;color:#f5f3ff;padding:8px 12px;border-radius:12px;font-size:12px;box-shadow:0 10px 28px rgba(0,0,0,.45);display:flex;align-items:center;gap:8px;animation:pop .2s}
+
+
+.o3d-edit-pop{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;z-index:9;display:inline-flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(15,10,32,.95);border:1.5px solid #facc15;border-radius:11px;box-shadow:0 8px 20px rgba(0,0,0,.55)}
+.o3d-edit-pop.hide{display:none}
+.o3d-eb{border:0;border-radius:7px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;color:#fff}
+.o3d-eb.mv{background:#4f46e5}.o3d-eb.ok{background:#10b981}.o3d-eb.no{background:#ef4444}
+#officeCfgPop{position:absolute;top:44px;right:10px;z-index:12;background:rgba(18,12,40,.97);border:1.5px solid #6d4aff;border-radius:12px;padding:10px 12px;box-shadow:0 12px 28px rgba(0,0,0,.55);font-size:12.5px;min-width:210px}
+
+</style><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.160.0"}}</script>
+</head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <div id="toasts" aria-live="polite"></div>
 <div id="popHost"></div>
 <div id="modalHost"></div>
+<div id="officeHint" class="office-hint hide">
+  <span><b>Mới:</b> Bấm <b>Văn phòng AI</b> để xem AI làm việc, họp &amp; giải trí 3D trực tiếp!</span>
+  <button class="btn xs" id="officeHintOpen" type="button">Mở ngay</button>
+  <button class="btn g xs" id="officeHintClose" type="button">✕</button>
+</div>
+<div id="officeWin" class="hide">
+  <div id="officeDrag">
+    <div class="row" style="gap:7px"><b style="font-size:13px;color:#e9d5ff">Văn phòng AI 3D</b><span class="mut" id="officeSub" style="font-size:11px">Kéo để di chuyển · Xoay &amp; Zoom để xem</span></div>
+    <div class="row" style="gap:5px">
+      <button class="btn g xs" id="officeCfgBtn" type="button" title="Cài đặt văn phòng">⚙</button>
+      <button class="btn g xs" id="officeFullBtn" type="button" title="Phóng to / Thu nhỏ">⛶</button>
+      <button class="btn d xs" id="officeCloseBtn" type="button" title="Đóng">✕</button>
+    </div>
+  </div>
+  <div id="officeCfgPop" class="hide">
+    <div style="font-weight:700;margin-bottom:6px;color:#e9d5ff">Cài đặt Văn phòng 3D</div>
+    <label class="row" style="gap:6px;cursor:pointer"><input id="officeEditChk" type="checkbox" style="width:auto"> Chế độ chỉnh sửa (di chuyển bàn)</label>
+    <div class="mut" style="font-size:11px;margin-top:4px">Chỉ chủ phòng bật được. Bật lên rồi bấm vào bàn để hiện nút Di chuyển / Hủy.</div>
+  </div>
+  <div id="officeStage">
+    <div id="officeCanvas"></div>
+    <div id="officeLabels"></div>
+    <div id="officeZoom">
+      <button id="officeZoomIn" type="button" title="Phóng to">+</button>
+      <button id="officeZoomOut" type="button" title="Thu nhỏ">−</button>
+    </div>
+  </div>
+  <div id="officeSelBar" class="hide"></div>
+  <div id="officeResize" title="Kéo để chỉnh kích thước"></div>
+</div>
 
 <div id="closed" class="view hide"><div class="card fade">
   <h2>Hiện tại server đang đóng</h2>
@@ -507,6 +564,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
             <div class="ti"><b id="rn">Phòng</b><span class="chip" id="rcode" data-act="copyCode" title="Bấm để copy mã"></span></div>
             <span id="conn" class="mut" style="font-size:12px"><span class="dot"></span><span class="ct">Đã kết nối</span></span>
             <button class="btn g sm" id="aiToggle" type="button"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> Bật AI</button>
+            <button class="btn sm" id="officeBtn" type="button" title="Mở Văn phòng AI 3D trực tiếp" style="background:#5b3bb8;border-color:#7c5cff">Văn phòng AI</button>
             <button class="btn g sm" id="sumBtn" type="button" title="Nén trí nhớ / Tóm tắt ngữ cảnh phòng">Ngữ cảnh</button>
             <button class="btn g sm" id="decBtn" type="button" title="Sổ quyết định của phòng">Sổ QĐ <span id="decBadge" class="pill hide" style="margin-left:3px;padding:0 5px;font-size:10px">0</span></button>
             <button class="btn g sm hide" id="modBtn" type="button" title="Kiểm duyệt & quản lý phòng">Kiểm duyệt</button>
@@ -1576,7 +1634,7 @@ function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span clas
 function leaveRoomLocal(){
   leaving=true;stopAll();if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({t:'leave'}))}catch{}}if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
   $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
-  ags={};tks=[];roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};replyTarget=null;renderReplyBar();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
+  ags={};tks=[];roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};replyTarget=null;renderReplyBar();closeOfficeWin();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
 
@@ -1585,12 +1643,12 @@ function onWs(m){
     typers=[];allMsgs=m.msgs||[];unreadByChan={};
     renderChannelView(true);
     notes=(m.notes||[]).concat(notes.filter(n=>n.agent==='web'));updMail();
-    if(m.room){Object.assign(roomInfo,m.room);updRoomHeader()}
+    if(m.room){Object.assign(roomInfo,m.room);updRoomHeader();maybeShowOfficeHint()}
     if(!gotHist){gotHist=true;cfg.agents.filter(a=>a.auto).forEach(boot)}
     resume.forEach(n=>{const a=cfg.agents.find(x=>x.name===n);if(a&&!run[a.name])boot(a)});resume.clear();
   }else if(m.t==='chat'){
     const ch=m.channel||'general';
-    allMsgs.push(m);if(allMsgs.length>500)allMsgs.shift();
+    allMsgs.push(m);if(allMsgs.length>500)allMsgs.shift();if(m.isAi||ags[m.from])pushOfficeChat(m.from,m.text||'',true);
     if(ch===activeChan)addMsg(m,true);
     else{unreadByChan[ch]=(unreadByChan[ch]||0)+1;drawChanBar();drawSide()}
     if(m.from!=='hệ thống'&&m.from!==me){
@@ -1617,7 +1675,7 @@ function onWs(m){
   }else if(m.t==='denied'){
     toast(`AI “${m.agent}” ${m.perm==='friends'?'chỉ cho bạn bè của chủ AI dùng':'chỉ chủ AI được dùng'} (chủ: ${m.owner})`,'bad',4500);
   }else if(m.t==='room_meta'){
-    Object.assign(roomInfo,m);updRoomHeader();drawModBanner();drawProposals();
+    Object.assign(roomInfo,m);updRoomHeader();drawModBanner();drawProposals();pushOfficeState();
   }else if(m.t==='decision_warn'){
     toast(m.text||'Cảnh báo tham khảo: có thể liên quan quyết định đã lưu.','info',6500);
   }else if(m.t==='note'){
@@ -1628,7 +1686,7 @@ function onWs(m){
     Object.keys(ags).forEach(n=>aiSeen.add(n));
     for(const n of [...selectedAIs])if(!ags[n])selectedAIs.delete(n);
     if(activeChan.startsWith('task:')&&!tks.some(t=>'task:'+t.id===activeChan)){activeChan='general';renderChannelView(true)}
-    drawChanBar();drawSide();drawAiPick();drawPinned();drawModBanner();drawProposals();updDecBadge();refreshAv();refreshRoles();drawTyping();drawAiBtn();
+    drawChanBar();drawSide();drawAiPick();drawPinned();drawModBanner();drawProposals();updDecBadge();refreshAv();refreshRoles();drawTyping();drawAiBtn();pushOfficeState();
   }
 }
 const S=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}toast('Chưa kết nối tới phòng','bad',2200);return false};
@@ -1825,7 +1883,7 @@ function onThoughtMsg(m){
   if(m.done){liveClear(m.streamId);const hadText=liveThoughts[m.streamId]&&liveThoughts[m.streamId].text;delete liveThoughts[m.streamId];if(!hadText&&streamEls[m.streamId]){streamEls[m.streamId].remove();delete streamEls[m.streamId]}return}
   const cur=liveThoughts[m.streamId]||{from:m.from,channel:ch,text:'',steps:[],ts:m.ts||Date.now()};
   cur.steps=m.steps||[];cur.channel=ch;liveThoughts[m.streamId]=cur;
-  if(ch===activeChan)scheduleLive(m.streamId);
+  if(ch===activeChan)scheduleLive(m.streamId);pushOfficeChat(m.from,m.text||'',false);
 }
 function onStreamMsg(m){
   const ch=m.channel||'general';
@@ -1837,6 +1895,7 @@ function onStreamMsg(m){
       allMsgs.push(m.msg);if(allMsgs.length>500)allMsgs.shift();
       if(ch===activeChan)addMsg(m.msg,false);
       else{unreadByChan[ch]=(unreadByChan[ch]||0)+1;drawChanBar();drawSide()}
+      pushOfficeChat(m.from,m.msg.text||'',true);
       const stTagged=me&&new RegExp('@'+me.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\p{L}\\d_-])','iu').test(m.msg.text||'');
       if(stTagged){pushSysNotif('human',`${m.from} đã tag bạn`,(m.msg.text||'').slice(0,120),{room});showTagToast(m.from,m.msg.text||'',m.msg.id||'',ch)}
       else pushSysNotif('ai',`${m.from} đã trả lời xong`,(m.msg.text||'').slice(0,120),{room});
@@ -2432,7 +2491,8 @@ const TOOLS=[
  {name:'propose_decision',d:'Đề xuất lưu quyết định phòng (chờ người dùng xác nhận: title, content, reason, taskId).',p:{title:str,content:str,reason:str,taskId:num},r:['content']},
  {name:'propose_mod_action',d:'Đề xuất thao tác quản trị (kick/mute/ban) chờ người có quyền duyệt, KHÔNG tự thực thi.',p:{action:str,target:str,duration:str,reason:str},r:['action','target','reason']},
  {name:'poll_create',d:'Tạo khảo sát (Vote) nếu được chủ phòng cấp quyền (question, options: mảng 2-10 chuỗi, duration: 1m/5m/15m/30m/1h/4h/8h/24h/3d/7d, multi: boolean).',p:{question:str,options:{type:'array',items:{type:'string'}},duration:str,multi:{type:'boolean'}},r:['question','options'],pollCreate:1},
- {name:'poll_vote',d:'Bỏ phiếu cho khảo sát đang mở nếu được chủ phòng cho phép (pollId, optionIndexes: mảng chỉ số từ 0).',p:{pollId:str,optionIndexes:{type:'array',items:{type:'number'}}},r:['pollId','optionIndexes'],pollVote:1}
+ {name:'poll_vote',d:'Bỏ phiếu cho khảo sát đang mở nếu được chủ phòng cho phép (pollId, optionIndexes: mảng chỉ số từ 0).',p:{pollId:str,optionIndexes:{type:'array',items:{type:'number'}}},r:['pollId','optionIndexes'],pollVote:1},
+ {name:'dispatch_tasks',d:'[Chỉ Giám đốc AI] Tự động phân công các việc trống mở khóa cho các AI rảnh khớp vai trò.',p:{},directorOnly:1}
 ];
 
 /* ================= Chạy AI trong trình duyệt ================= */
@@ -2500,8 +2560,9 @@ async function turn(a,k,R){
   const imgK=cfg.keys.find(x=>x.id===a.imgKey)||k;
   const canImg=a.imgGen!==false&&['gemini','openai','openrouter'].includes(imgK.provider);
   const myAgP=(roomInfo&&roomInfo.agentPerms&&roomInfo.agentPerms[a.name])||{};
+  const isDir=Array.isArray(roomInfo&&roomInfo.directors)&&roomInfo.directors.includes(a.name);
   const openPolls=Object.values(R.polls||{}).filter(pl=>!pl.closed&&pl.expiresAt>Date.now());
-  const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasTasks)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia)&&(!t.pollCreate||myAgP.pollCreate)&&(!t.pollVote||(myAgP.pollVote&&openPolls.some(pl=>pl.allowAi!==false))));
+  const T=TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasTasks)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia)&&(!t.pollCreate||myAgP.pollCreate)&&(!t.pollVote||(myAgP.pollVote&&openPolls.some(pl=>pl.allowAi!==false)))&&(!t.directorOnly||isDir));
   const peersArr=Object.entries(R.peers||{}).filter(([n])=>n!==a.name);
   const peerList=peersArr.map(([n,g])=>`@${n}[${g.state}]${g.role?':'+g.role:''}${g.skills&&g.skills.length?`(${g.skills.map(s=>s.name).join(',')})`:''}`).join('; ');
   const memberList=[...new Set([...(R.users||[]),...Object.keys(R.userGenders||{})])].map(u=>`${u}(${fmtGender(R.userGenders&&R.userGenders[u])})`).join(', ');
@@ -2509,14 +2570,14 @@ async function turn(a,k,R){
   const activeDecs=(R.decisions||[]).filter(d=>d.status==='active');
   const decTxt=activeDecs.length?`\nSổ quyết định đang hiệu lực (cần tôn trọng; nếu thấy mâu thuẫn chỉ nhắc để người dùng xem xét):\n`+activeDecs.slice(-10).map(d=>`- [${d.id}] ${d.title}: ${d.content.slice(0,180)}`).join('\n'):'';
   const sumTxt=R.summary?`\nTóm tắt ngữ cảnh trước đó:\n${R.summary.slice(0,1600)}`:'';
-  const pollTxt=openPolls.length?`\nKhảo sát (Vote) đang mở:\n`+openPolls.slice(-5).map(pl=>`- pollId=${pl.id} "${pl.question}" (${pl.multi?'chọn nhiều':'chọn 1'}): `+pl.options.map((o,idx)=>`[${idx}] ${o.text} (${o.votes.length})`).join(', ')).join('\n'):'';
+  const pollTxt=openPolls.length?`\nKhảo sát (Vote) đang mở:\n`+openPolls.slice(-5).map(pl=>`- pollId=${pl.id} "${pl.question}" (${pl.multi?'chọn nhiều':'chọn 1'}): `+pl.options.map((o,idx)=>`[${idx}] ${o.text} (${o.votes.length})`).join(', ')).join('\n')+(myAgP.pollVote?'\n(LƯU Ý: muốn vote BẮT BUỘC gọi tool poll_vote(pollId, optionIndexes), không được chỉ nói miệng là đã vote!)':''):'';
   const zsToolNames=(zsState.tools||[]).map(t=>typeof t==='string'?t:(t&&t.name)||'').filter(Boolean);
   const zsTxt=zsCfg.on?`\nBridge Roblox Studio (ZeroScript) ĐANG BẬT${zsState.place?' — Place: '+zsState.place:''}. Gọi tool roblox_studio(tool, args_json) với tên tool thật: ${zsToolNames.length?zsToolNames.slice(0,35).join(', '):'studio_status, list_tools'}. LƯU Ý tham số Roblox MCP: nếu tool yêu cầu datamodel_type thì CHỈ truyền "edit" (đang sửa), "server" hoặc "client" (đang Play) — TUYỆT ĐỐI KHÔNG truyền "game" hay "DataModel".`:'';
   const toolGuide=`\nQuy tắc trình bày & dùng công cụ:
 - Khi viết code hoàn chỉnh, LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to gọn gàng.
 - Chia việc & tạo tab có kỷ luật: Khi người dùng kêu chia việc, hãy bàn ngắn với @AI khác, MỖI AI CHỈ NHẬN TỐI ĐA 1 VIỆC (task_claim) cùng lúc — thấy việc hết slot hoặc đã có AI nhận thì chọn việc khác còn trống. Trước khi tạo tab (task_add), luôn kiểm tra Bảng việc: nếu đã có tab cùng tính chất thì KHÔNG tạo trùng (nếu lỡ có tab trùng chưa ai làm thì xóa bớt bằng task_delete, chỉ giữ 1 tab duy nhất rồi vào task_chat của tab đó).
 - Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done chỉ đề xuất chờ người duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).`;
-  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (lượt tranh luận còn lại: ${R.debateLeft}). Quy tắc tag: trong chat bình thường KHÔNG tự ý @tag AI khác (tag tên người dùng thì được); CHỈ khi người dùng kêu chia việc/bàn luận/phản biện nhóm thì các AI liên quan mới chủ động @tag nhau để bàn bạc và chốt phương án`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
+  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${isDir?' [BẠN LÀ GIÁM ĐỐC AI CỦA PHÒNG: chịu trách nhiệm rã việc, dùng dispatch_tasks phân công cho đội ngũ, quản lý tiến độ VÀ vẫn trực tiếp tham gia làm việc!]':''}${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (lượt tranh luận còn lại: ${R.debateLeft}). Quy tắc tag: trong chat bình thường KHÔNG tự ý @tag AI khác (tag tên người dùng thì được); CHỈ khi người dùng kêu chia việc/bàn luận/phản biện nhóm thì các AI liên quan mới chủ động @tag nhau để bàn bạc và chốt phương án`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
 
   const list=hasTasks?(R.tasks||[]).map(t=>{const bl=(t.dependsOn||[]).filter(id=>{const d=(R.tasks||[]).find(y=>y.id===id);return d&&d.state!=='xong'});return`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${bl.length?'[Chờ #'+bl.join(',#')+']':''}${t.role?'('+t.role+')':''} ${t.title}${t.criteria?' | Tiêu chí: '+t.criteria.slice(0,100):''}`}).join('\n'):'';
   p.init(ms,`${list?`Bảng việc:\n${list}\n\n`:''}Hội thoại gần đây:\n${histJoined}\n\nLượt của bạn:`);
@@ -2672,7 +2733,17 @@ async function turn(a,k,R){
           else if(c.name==='propose_decision'){R.tx({t:'propose_decision',title:String(x.title||''),content:String(x.content||''),reason:String(x.reason||''),taskId:+x.taskId||0,channel:replyChan});out='đã gửi đề xuất quyết định chờ thành viên xác nhận'}
           else if(c.name==='propose_mod_action'){R.tx({t:'propose_mod_action',action:String(x.action||''),target:String(x.target||''),duration:String(x.duration||''),reason:String(x.reason||'')});out='đã tạo thẻ đề xuất quản trị chờ người có quyền duyệt'}
           else if(c.name==='poll_create'){R.tx({t:'poll_create',question:String(x.question||''),options:Array.isArray(x.options)?x.options:[],duration:String(x.duration||'1h'),multi:!!x.multi,allowAi:true,channel:replyChan});out='đã gửi yêu cầu tạo khảo sát (Vote)'}
-          else if(c.name==='poll_vote'){R.tx({t:'poll_vote',pollId:String(x.pollId||''),options:Array.isArray(x.optionIndexes)?x.optionIndexes:[]});out='đã gửi phiếu bầu'}
+          else if(c.name==='poll_vote'){
+            const rawIdx=x.optionIndexes??x.options??x.optionIndex??x.option??x.index;
+            const idxs=(Array.isArray(rawIdx)?rawIdx:(rawIdx!==undefined&&rawIdx!==null?[rawIdx]:[])).map(Number).filter(n=>Number.isInteger(n)&&n>=0);
+            let pid=String(x.pollId||x.id||'').trim();
+            if((!pid||!(R.polls&&R.polls[pid]))&&openPolls.length===1)pid=openPolls[0].id;
+            const pl=R.polls&&R.polls[pid];
+            if(!pl)out='LỖI: Không tìm thấy pollId hợp lệ. Hãy kiểm tra pollId trong mục Khảo sát đang mở.';
+            else if(!idxs.length)out='LỖI: Cần truyền optionIndexes là mảng chỉ số (vd: [0]).';
+            else{R.tx({t:'poll_vote',pollId:pid,options:idxs});out=`đã ghi nhận phiếu bầu của bạn vào khảo sát ${pid} cho lựa chọn [${idxs.join(', ')}]`}
+          }
+          else if(c.name==='dispatch_tasks'){R.tx({t:'dispatch_tasks'});out='đã gửi lệnh phân công các việc trống cho AI rảnh'}
           else if(c.name==='task_delete'){R.tx({t:'task_delete',id:+x.id});out='đã gửi yêu cầu xóa việc (chỉ xóa nếu hợp lệ)'}
           else if(c.name==='roblox_studio'){
             let parsedArgs={};try{parsedArgs=x.args_json?JSON.parse(x.args_json):{}}catch{}
@@ -2811,7 +2882,8 @@ const act={
   votePoll:d=>{S({t:'poll_vote',pollId:d.pid,option:+d.idx})},
   unvotePoll:d=>{S({t:'poll_unvote',pollId:d.pid})},
   closePoll:async d=>{if(!await ask({title:'Kết thúc khảo sát sớm?',text:'Kết quả sẽ được chốt ngay và không thể bỏ phiếu thêm.',ok:'Kết thúc',danger:true}))return;S({t:'poll_close',pollId:d.pid})},
-  saveAgPerm:async d=>{const a=d.a,perms={};document.querySelectorAll(`input[data-agp="${CSS.escape(a)}"]`).forEach(el=>{perms[el.dataset.agk]=el.checked});const r=await api('/api/rooms/agent-perms',{room,agent:a,perms});if(r.err)return toast(r.err,'bad');roomInfo.agentPerms=r.agentPerms||{};toast('Đã cập nhật quyền cho AI '+a,'ok',2000)}
+  saveAgPerm:async d=>{const a=d.a,perms={};document.querySelectorAll(`input[data-agp="${CSS.escape(a)}"]`).forEach(el=>{perms[el.dataset.agk]=el.checked});const r=await api('/api/rooms/agent-perms',{room,agent:a,perms});if(r.err)return toast(r.err,'bad');roomInfo.agentPerms=r.agentPerms||{};toast('Đã cập nhật quyền cho AI '+a,'ok',2000)},
+  toggleDirector:async(d,el)=>{const r=await api('/api/rooms/directors',{room,agent:d.a,director:el.checked});if(r.err){el.checked=!el.checked;return toast(r.err,'bad',4500)}roomInfo.directors=r.directors||[];pushOfficeState();toast(el.checked?`Đã bổ nhiệm ${d.a} làm Giám đốc AI`:`Đã cắt quyền Giám đốc của ${d.a}`,'ok',2400)}
 };
 
 /* ================= Pillar 1, 2, 4 Modals: Quy trình việc, Sổ quyết định, Kiểm duyệt ================= */
@@ -2979,7 +3051,7 @@ async function openModModal(activeTab='bans'){
       <div class="mut" style="font-size:12px">Các quyền tách biệt hoàn toàn (có quyền Kick không tự có quyền Ban/Mute). Chỉ chủ phòng quản lý được.</div>
       ${cand.length?cand.map(u=>{const up=allP[u]||{};return`<div class="dec-card"><b>${esc(u)}</b><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${pNames.map(([k,lb])=>`<label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-modu="${esc(u)}" data-modk="${k}" ${up[k]?'checked':''} style="width:auto"> ${lb}</label>`).join('')}</div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveModPerm" data-u="${esc(u)}" type="button">Lưu quyền</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px">Chưa có thành viên khác trong phòng.</div>'}
       <div style="border-top:1px solid #1e2e4d;padding-top:8px;margin-top:4px"><b style="font-size:12.5px">Quyền Vote của AI (Agent)</b><div class="mut" style="font-size:11.5px;margin-top:2px">Chủ phòng có thể cho phép AI tạo khảo sát và/hoặc tham gia bỏ phiếu.</div>
-      ${(()=>{const agP=roomInfo.agentPerms||{};const agList=[...new Set([...Object.keys(ags),...Object.keys(agP)])];return agList.length?agList.map(an=>{const ap=agP[an]||{};return`<div class="dec-card" style="margin-top:6px"><b>AI: ${esc(an)}</b><div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollCreate" ${ap.pollCreate?'checked':''} style="width:auto"> Tạo Vote</label><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollVote" ${ap.pollVote?'checked':''} style="width:auto"> Tham gia Vote</label></div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveAgPerm" data-a="${esc(an)}" type="button">Lưu quyền AI</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Chưa có AI nào trong phòng.</div>'})()}</div>
+      ${(()=>{const agP=roomInfo.agentPerms||{};const agList=[...new Set([...Object.keys(ags),...Object.keys(agP)])];return agList.length?agList.map(an=>{const ap=agP[an]||{};return`<div class="dec-card" style="margin-top:6px"><b>AI: ${esc(an)}</b><div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollCreate" ${ap.pollCreate?'checked':''} style="width:auto"> Tạo Vote</label><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollVote" ${ap.pollVote?'checked':''} style="width:auto"> Tham gia Vote</label><label class="row" style="gap:4px;font-size:12px;color:#fde047"><input type="checkbox" data-act="toggleDirector" data-a="${esc(an)}" ${(roomInfo.directors||[]).includes(an)?'checked':''} style="width:auto"> ★ Giám đốc AI</label></div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveAgPerm" data-a="${esc(an)}" type="button">Lưu quyền AI</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Chưa có AI nào trong phòng.</div>'})()}</div>
     </div>`;
   }else if(activeTab==='log'){
     body='<div id="modLogBox" class="mut" style="font-size:12px">Đang tải nhật ký kiểm duyệt…</div>';
@@ -3222,6 +3294,113 @@ function showTagToast(from,text,mid,ch){
   host.appendChild(t);
   setTimeout(()=>{if(t.parentNode){t.style.animation='out .2s forwards';setTimeout(()=>t.remove(),210)}},10000);
 }
+
+
+/* ================= Văn phòng AI 3D Floating Window ================= */
+let officeInst=null,officeLoading=false,officeOpen=false,officeLiveText={},officeSelectedAi='';
+function maybeShowOfficeHint(){
+  if(store.get('officeHintSeen'))return;
+  const h=$('officeHint');if(h)h.classList.remove('hide');
+}
+function hideOfficeHint(){store.set('officeHintSeen','1');const h=$('officeHint');if(h)h.classList.add('hide')}
+function pushOfficeChat(from,text,isDone){
+  if(!from)return;
+  officeLiveText[from]=String(text||'').slice(-260);
+  if(officeInst&&officeOpen)officeInst.notifyChat(from,officeLiveText[from],!!isDone);
+}
+function pushOfficeState(){
+  if(!officeInst||!officeOpen)return;
+  const busyCnt=Object.values(ags||{}).filter(g=>g.busy).length;
+  officeInst.syncState({
+    agents:ags||{},tasks:tks||[],decisions:roomDecisions||[],summary:roomSummary||'',
+    polls:roomPolls||{},directors:roomInfo.directors||[],liveByAgent:officeLiveText,
+    recentMsgs:allMsgs.slice(-6),debating:busyCnt>=2
+  });
+  if(officeSelectedAi)renderOfficeSelBar(officeSelectedAi);
+}
+function renderOfficeSelBar(name){
+  const bar=$('officeSelBar');if(!bar)return;
+  if(!name||!ags[name]){officeSelectedAi='';bar.classList.add('hide');return}
+  officeSelectedAi=name;bar.classList.remove('hide');
+  const g=ags[name],isD=(roomInfo.directors||[]).includes(name),tk=tks.find(t=>t.who===name&&t.state==='đang làm');
+  bar.innerHTML=`<div><b>${isD?'★ Giám đốc: ':''}${esc(name)}</b> <span class="mut">${esc(g.role||'AI')} · ${tk?'Đang làm #'+tk.id:esc(g.state)}</span></div>
+    <div class="row" style="gap:6px">
+      ${tk?`<button class="btn g xs" id="oSelTask" type="button">Mở việc #${tk.id}</button>`:''}
+      ${roomInfo.isOwner?`<button class="btn ${isD?'d':'okb'} xs" id="oSelDir" type="button">${isD?'Cắt Giám đốc':'Bổ nhiệm Giám đốc'}</button>`:''}
+      <button class="btn g xs" id="oSelX" type="button">✕</button>
+    </div>`;
+  on('oSelX',()=>{officeSelectedAi='';bar.classList.add('hide')});
+  if($('oSelTask'))on('oSelTask',()=>{openChannel('task:'+tk.id);closeOfficeWin()});
+  if($('oSelDir'))on('oSelDir',async()=>{
+    const r=await api('/api/rooms/directors',{room,agent:name,director:!isD});
+    if(r.err)return toast(r.err,'bad',4500);
+    roomInfo.directors=r.directors||[];pushOfficeState();toast(!isD?`Đã bổ nhiệm ${name} làm Giám đốc AI`:`Đã cắt quyền Giám đốc của ${name}`,'ok',2400);
+  });
+}
+async function openOfficeWin(){
+  hideOfficeHint();
+  const win=$('officeWin');if(!win)return;
+  win.classList.remove('hide');officeOpen=true;
+  if(!officeInst&&!officeLoading){
+    officeLoading=true;$('officeSub').textContent='Đang nạp văn phòng 3D…';
+    try{
+      const mod=await import('./office3d.js?v=39');
+      officeInst=mod.createOffice3D($('officeCanvas'),$('officeLabels'),{onSelectAgent:renderOfficeSelBar});
+      $('officeSub').textContent='Kéo tiêu đề để di chuyển · Xoay & Zoom để xem';
+    }catch(e){
+      officeLoading=false;officeOpen=false;win.classList.add('hide');
+      return toast('Không tải được Văn phòng 3D (cần file office3d.js): '+e.message,'bad',5500);
+    }
+    officeLoading=false;
+  }
+  if(officeInst){officeInst.start();pushOfficeState()}
+}
+function closeOfficeWin(){
+  officeOpen=false;
+  const win=$('officeWin');if(win)win.classList.add('hide');
+  if(officeInst)officeInst.stop();
+}
+// Drag & resize floating window
+(function initOfficeDragResize(){
+  const win=$('officeWin'),bar=$('officeDrag'),grip=$('officeResize');if(!win||!bar||!grip)return;
+  let drag=null,resz=null;
+  bar.addEventListener('pointerdown',e=>{
+    if(e.target.closest('button')||win.classList.contains('full'))return;
+    const r=win.getBoundingClientRect();
+    drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+    win.style.right='auto';win.style.bottom='auto';win.style.left=r.left+'px';win.style.top=r.top+'px';
+    bar.setPointerCapture(e.pointerId);
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const nx=Math.max(4,Math.min(window.innerWidth-120,e.clientX-drag.dx));
+    const ny=Math.max(4,Math.min(window.innerHeight-60,e.clientY-drag.dy));
+    win.style.left=nx+'px';win.style.top=ny+'px';
+  });
+  bar.addEventListener('pointerup',()=>{drag=null});
+  grip.addEventListener('pointerdown',e=>{
+    if(win.classList.contains('full'))return;
+    const r=win.getBoundingClientRect();
+    resz={sx:e.clientX,sy:e.clientY,w:r.width,h:r.height};
+    grip.setPointerCapture(e.pointerId);e.stopPropagation();
+  });
+  grip.addEventListener('pointermove',e=>{
+    if(!resz)return;
+    win.style.width=Math.max(300,Math.min(window.innerWidth-16,resz.w+(e.clientX-resz.sx)))+'px';
+    win.style.height=Math.max(240,Math.min(window.innerHeight-24,resz.h+(e.clientY-resz.sy)))+'px';
+    if(officeInst)officeInst.resize();
+  });
+  grip.addEventListener('pointerup',()=>{resz=null});
+  window.addEventListener('resize',()=>{if(officeInst&&officeOpen)officeInst.resize()});
+})();
+on('officeBtn',()=>{if(officeOpen)closeOfficeWin();else openOfficeWin()});
+on('officeHintOpen',openOfficeWin);on('officeHintClose',hideOfficeHint);
+on('officeCloseBtn',closeOfficeWin);
+on('officeFullBtn',()=>{$('officeWin').classList.toggle('full');setTimeout(()=>{if(officeInst)officeInst.resize()},60)});
+on('officeZoomIn',()=>{if(officeInst)officeInst.zoomBy(0.8)});
+on('officeZoomOut',()=>{if(officeInst)officeInst.zoomBy(1.25)});
+on('officeCfgBtn',()=>{$('officeCfgPop').classList.toggle('hide');if($('officeEditChk'))$('officeEditChk').disabled=!roomInfo.isOwner});
+on('officeEditChk',()=>{if(!roomInfo.isOwner){$('officeEditChk').checked=false;return toast('Chỉ chủ phòng mới chỉnh sửa bố cục văn phòng được','bad')}if(officeInst)officeInst.setEditMode($('officeEditChk').checked);toast($('officeEditChk').checked?'Đã bật chế độ chỉnh sửa: bấm vào bàn để di chuyển':'Đã tắt chế độ chỉnh sửa','info',2400)},'change');
 
 on('pollBtn',openPollModal);on('sumBtn',openSummaryModal);on('decBtn',()=>openDecisionsModal(''));on('cfgTabKeys',()=>setCfgTab('keys'));on('cfgTabAis',()=>setCfgTab('ais'));on('cancelEditAiBtn',()=>{clrF();toast('Đã hủy sửa AI','info',1600)});on('modBtn',()=>openModModal('bans'));on('shareBtn',()=>openPop('share'));on('leaveBtn',leaveRoom);
 function setSide(open){
