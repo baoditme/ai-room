@@ -1387,7 +1387,7 @@ async function renderPop(){
     const link=hub+'/#room='+room;
     el.innerHTML=`<h3>Chia sẻ &amp; Phòng</h3><p class="sub">Gửi mã hoặc mời bạn bè (chỉ chủ phòng mời mới bỏ qua mật khẩu phòng).</p>
       <div class="big">${esc(room)}</div>
-      <div class="row"><button class="btn sm grow" data-act="copyText" data-t="${esc(room)}" type="button">Copy mã</button><button class="btn g sm grow" data-act="copyText" data-t="${esc(link)}" type="button">Copy link</button><button class="btn g sm" data-act="exportRoom" type="button" title="Tải lịch sử + toàn bộ file ra ZIP">${ico('archive',13)} ZIP</button></div>
+      <div class="row"><button class="btn sm grow" data-act="copyText" data-t="${esc(room)}" type="button">Copy mã</button><button class="btn g sm grow" data-act="copyText" data-t="${esc(link)}" type="button">Copy link</button><button class="btn g sm" data-act="exportRoom" type="button" title="Tải lịch sử + toàn bộ file ra ZIP">${ico('archive',13)} ZIP</button><button class="btn g sm" data-act="exportWs" type="button" title="Tải thư mục Workspace chung của AI (ZIP)">${ico('archive',13)} Workspace</button></div>
       <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><b style="font-size:12.5px">Mời bạn bè vào phòng</b><div id="shareFr" class="list" style="margin-top:6px"><div class="mut" style="font-size:12px">Đang tải bạn bè…</div></div></div>`+
       (canRoom('edit')?`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px" class="stack">
         <b style="font-size:12.5px">Cài đặt phòng</b>
@@ -2489,7 +2489,7 @@ $('avf').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(
 $('skFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();const name=f.name.replace(/\.(md|txt)$/i,'').slice(0,50);curSkills.push({name,desc:'Nhập từ '+f.name,content:txt.slice(0,12000),enabled:true});drawSkills();e.target.value='';toast('Đã thêm skill '+name,'ok',2000)};
 
 /* ================= Nhà cung cấp AI (Streaming SSE + Multimodal + Tạo ảnh) ================= */
-const sc=(t,g)=>Object.keys(t.p).length?{type:'object',properties:t.p,required:t.r||[]}:(g?undefined:{type:'object',properties:{}});
+const sc=(t,g)=>Object.keys(t.p).length?{type:'object',properties:t.p,...((t.r&&t.r.length)?{required:t.r}:{})}:(g?undefined:{type:'object',properties:{}});
 const CORS_PROXY_HOSTS=new Set(['api.xkiro.com','integrate.api.nvidia.com','models.inference.ai.azure.com','api.sambanova.ai']);
 async function aiFetch(u,opts={}){
   let host='';try{host=new URL(u).hostname}catch{}
@@ -2857,6 +2857,15 @@ const TOOLS=[
  {name:'zip_list',d:'Xem danh sách file trong .zip (fileId).',p:{fileId:str},r:['fileId'],needZip:1},
  {name:'zip_read',d:'Đọc file bên trong .zip (fileId, entryPath).',p:{fileId:str,entryPath:str},r:['fileId','entryPath'],needZip:1},
  {name:'create_zip',d:'Đóng gói nhiều file code/văn bản thành 1 file .zip thật để người dùng tải về ngay trong chat (filename, files: mảng [{path, content}]).',p:{filename:str,files:{type:'array',items:{type:'object',properties:{path:str,content:str},required:['path','content']}}},r:['filename','files']},
+ {name:'ws_list',d:'Liệt kê file và thư mục trong Workspace chung của phòng (path?: chỉ xem 1 thư mục con).',p:{path:str},r:[],needWs:1},
+ {name:'ws_read',d:'Đọc file trong Workspace (path, offset?, limit?).',p:{path:str,offset:num,limit:num},r:['path'],needWs:1},
+ {name:'ws_write',d:'Ghi hoặc ghi đè 1 file trong Workspace. path có thể chứa thư mục con (vd src/main.js), thư mục tự tạo. content = toàn bộ nội dung file.',p:{path:str,content:str},r:['path','content'],needWs:1},
+ {name:'ws_append',d:'Nối thêm nội dung vào cuối file trong Workspace (dùng khi file dài, ghi từng phần).',p:{path:str,content:str},r:['path','content'],needWs:1},
+ {name:'ws_edit',d:'Sửa file trong Workspace: thay đúng 1 đoạn old_str (phải duy nhất) bằng new_str.',p:{path:str,old_str:str,new_str:str},r:['path','old_str','new_str'],needWs:1},
+ {name:'ws_mkdir',d:'Tạo thư mục trong Workspace (path).',p:{path:str},r:['path'],needWs:1},
+ {name:'ws_move',d:'Đổi tên hoặc di chuyển file/thư mục trong Workspace (from, to).',p:{from:str,to:str},r:['from','to'],needWs:1},
+ {name:'ws_delete',d:'Xóa file hoặc thư mục trong Workspace (path).',p:{path:str},r:['path'],needWs:1},
+ {name:'ws_zip',d:'Đóng gói Workspace (hoặc 1 thư mục con) thành file .zip thật để người dùng tải về ngay trong chat, không cần dán lại nội dung (filename?, path?).',p:{filename:str,path:str},r:[],needWs:1},
  {name:'inspect_media',d:'Xem ảnh hoặc khung hình video (fileId).',p:{fileId:str},r:['fileId'],needMedia:1},
  {name:'generate_image',d:'Tạo ảnh minh họa (chỉ ảnh) và gửi vào phòng.',p:{prompt:str,aspect_ratio:str},r:['prompt'],img:1},
  {name:'roblox_studio',d:'Gọi công cụ Roblox Studio qua ZeroScript Bridge.',p:{tool:str,args_json:str},r:['tool'],zs:1},
@@ -3002,12 +3011,13 @@ async function turn(a,k,R){
   const myAgP=(roomInfo&&roomInfo.agentPerms&&roomInfo.agentPerms[a.name])||{};
   const isDir=Array.isArray(roomInfo&&roomInfo.directors)&&roomInfo.directors.includes(a.name);
   const isReviewer=!!(isDir||myAgP.taskApprove);
+  const canWs=!!(isDir||myAgP.wsUse);
   const isSwarm=!!R.wakeSwarm;
   const isSwarmCoord=isSwarm&&(R.wakeSwarmRole==='coordinator'||(!R.wakeSwarmRole&&isDir));
   const isSolo=!!R.wakeSolo;
   const isGreet=!!R.wakeGreet;
   const openPolls=Object.values(R.polls||{}).filter(pl=>!pl.closed&&pl.expiresAt>Date.now());
-  const computeTools=hasT=>TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasT)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia)&&(!t.pollCreate||(isDir||myAgP.pollCreate))&&(!t.pollVote||((isDir||myAgP.pollVote)&&openPolls.some(pl=>pl.allowAi!==false)))&&(!t.directorOnly||isDir));
+  const computeTools=hasT=>TOOLS.filter(t=>(!t.web||a.web)&&(!t.img||canImg)&&(!t.skill||enabledSkills.length)&&(!t.zs||zsCfg.on)&&(!t.hasTask||hasT)&&(!t.needFile||hasAtt)&&(!t.needZip||hasZip)&&(!t.needMedia||hasMedia)&&(!t.pollCreate||(isDir||myAgP.pollCreate))&&(!t.pollVote||((isDir||myAgP.pollVote)&&openPolls.some(pl=>pl.allowAi!==false)))&&(!t.directorOnly||isDir)&&(!t.needWs||canWs));
   let createdTaskInTurn=false;
   let T=computeTools(hasTasks||isSwarmCoord);
   const peersArr=Object.entries(R.peers||{}).filter(([n])=>n!==a.name);
@@ -3029,11 +3039,12 @@ async function turn(a,k,R){
     :isGreet
     ?`\n[LỜI CHÀO VÀO PHÒNG]: Chào ngắn gọn 1–2 câu thân thiện với thành viên mới vào phòng và KHÔNG @tag AI khác.`
     :'';
+  const wsGuide=canWs?`\n- WORKSPACE CHUNG (thư mục làm việc của cả phòng, nằm trên server, còn đến khi phòng bị xóa): mọi file code/tài nguyên bạn làm ra PHẢI ghi vào Workspace bằng ws_write (path dạng thư mục/tệp, vd src/main.js; thư mục con tự tạo). File dài thì ghi từng phần bằng ws_append. TRƯỚC khi sửa hoặc ghép việc của AI khác: ws_list rồi ws_read để lấy nguyên văn, KHÔNG đoán từ chat (chat dài bị rút gọn). Sửa nhỏ dùng ws_edit. Khi cần giao sản phẩm cho người dùng thì gọi ws_zip (không cần dán lại nội dung). Không ghi đè file của AI khác khi chưa đọc lại bản mới nhất.`:'';
   const toolGuide=`\nQuy tắc trình bày & dùng công cụ:
 - Không bỏ dở giữa chừng: TUYỆT ĐỐI không nhắn câu hứa suông kiểu 'Tôi sẽ làm ngay...' rồi dừng; đã nhận việc thì làm thẳng ra kết quả và gọi task_done trong lượt, chỉ dừng khi thật sự cần hỏi người dùng.
 - Khi viết code hoàn chỉnh, LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to gọn gàng.
 - Chia việc & gộp tab tối giản (áp dụng cho mọi lĩnh vực: Minecraft, Roblox, Blender, Web, thiết kế, v.v.): Chia logic theo nhóm lớn và GỘP vào ít tab việc nhất có thể (vd: dựng hình/build 1 tab, code/script 1 tab, QA/kiểm thử 1 tab — tuyệt đối KHÔNG tạo 8–9 tab vụn vặt). Trong phối hợp nhóm / /swarm, CHỈ AI điều phối (Coordinator / Giám đốc AI) mới tạo tab bằng task_add; các AI khác nhận việc và làm trong đúng tab được giao, KHÔNG giới hạn số AI trên cùng 1 tab việc — nhiều AI có thể cùng gọi task_claim vào chung 1 tab để phối hợp làm cùng nhau dưới sự điều phối của Giám đốc AI. Trước khi tạo tab luôn kiểm tra Bảng việc để không tạo trùng. Khi /swarm hoàn tất, Coordinator gửi 1 tóm tắt ngắn gọn ra Chat chung (tab đã xong, kết quả chính, mục chờ người dùng nghiệm thu) rồi dừng gọn.
-- Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done đề xuất chờ AI Reviewer hoặc chủ phòng xét duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).`;
+- Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done đề xuất chờ AI Reviewer hoặc chủ phòng xét duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).${wsGuide}`;
   const enabledRoomSkills=(R.skills||[]).filter(s=>s&&s.enabled!==false&&s.content);
   const rSkillTxt=enabledRoomSkills.length?`\nSkill cố định chung của phòng (TẤT CẢ AI trong phòng bắt buộc tuân thủ):\n`+enabledRoomSkills.map(s=>`[${s.name}]\n${s.content}`).join('\n---\n'):'';
   const voiceList=(R.voice||[]).map(v=>`${v.user}${v.muted?'(tắt mic)':''}`).join(', ');
@@ -3181,6 +3192,15 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
             zip_list:`Xem danh sách file trong ZIP (${x.fileId})`,
             zip_read:`Đọc "${x.entryPath}" trong ZIP`,
             create_zip:`Đóng gói file ZIP "${x.filename||'archive.zip'}"`,
+            ws_list:`Xem Workspace${x.path?' ('+x.path+')':''}`,
+            ws_read:`Đọc Workspace: ${x.path}`,
+            ws_write:`Ghi Workspace: ${x.path}`,
+            ws_append:`Nối thêm vào Workspace: ${x.path}`,
+            ws_edit:`Sửa Workspace: ${x.path}`,
+            ws_mkdir:`Tạo thư mục Workspace: ${x.path}`,
+            ws_move:`Chuyển trong Workspace: ${x.from} → ${x.to}`,
+            ws_delete:`Xóa trong Workspace: ${x.path}`,
+            ws_zip:`Đóng gói Workspace thành ZIP`,
             inspect_media:`Phân tích ảnh/video (${x.fileId})`,
             generate_image:`Tạo ảnh: "${String(x.prompt||'').slice(0,80)}"`,
             web_search:`Tìm trên web: "${String(x.query||'').slice(0,80)}"`,
@@ -3262,9 +3282,40 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
           else if(c.name==='create_zip'){
             const r=await api('/api/files/create-zip',{room,filename:String(x.filename||'archive.zip'),files:x.files});
             if(r.err)out='Lỗi tạo ZIP: '+r.err;
+            else if(!r.file||!r.file.id)out='Lỗi tạo ZIP: server không trả về file (HTTP '+r.status+'). Có thể server.js chưa có route /api/files/create-zip, cần cập nhật và restart server.';
             else{
               turnAttachments.push(r.file.id);
               out=`Đã tạo thành công file ZIP "${r.file.name}" (${fmtBytes(r.file.size)}, gồm ${r.file.entryCount||0} file). File sẽ tự động đính kèm nút tải xuống trong câu trả lời của bạn.`;
+            }
+          }
+          else if(c.name.indexOf('ws_')===0){
+            const WSA={ws_list:'list',ws_read:'read',ws_write:'write',ws_append:'append',ws_edit:'edit',ws_mkdir:'mkdir',ws_move:'move',ws_delete:'delete',ws_zip:'zip'};
+            const wact=WSA[c.name];
+            if(!wact)out='Công cụ Workspace không hợp lệ: '+c.name;
+            else{
+              const s_=v=>v==null?'':String(v);
+              const wr=await api('/api/ws',{room,agent:a.name,action:wact,path:s_(x.path),content:s_(x.content),old_str:s_(x.old_str),new_str:s_(x.new_str),from:s_(x.from),to:s_(x.to),offset:x.offset||0,limit:x.limit||12000,filename:s_(x.filename)});
+              if(wr.err)out='Lỗi Workspace: '+wr.err;
+              else if(!wr.ok)out='Lỗi Workspace: server không phản hồi hợp lệ (HTTP '+wr.status+'). Có thể server.js chưa có route /api/ws, cần cập nhật và restart server.';
+              else if(wact==='list'){
+                const ents=wr.entries||[];
+                out=`Workspace: ${wr.files} file, ${fmtBytes(wr.bytes)} (tối đa ${wr.limits.files} file / ${fmtBytes(wr.limits.bytes)}).\n`+(ents.length?ents.map(e=>e.dir?`[DIR]  ${e.path}/`:`[FILE] ${e.path} (${fmtBytes(e.size)})`).join('\n'):'(trống)')+(wr.truncated?`\n… còn ${wr.total-ents.length} mục nữa, hãy ws_list với path là thư mục con.`:'');
+              }
+              else if(wact==='read'){
+                const nextOff=wr.offset+wr.text.length;
+                out=`File ${wr.path} (tổng ${wr.totalChars} ký tự, từ ${wr.offset}):\n${wr.text}`+(nextOff<wr.totalChars?`\n… còn tiếp, gọi lại ws_read với offset=${nextOff}.`:'');
+              }
+              else if(wact==='write')out=`Đã ${wr.created?'tạo':'ghi đè'} ${wr.path} (${fmtBytes(wr.size)}).`;
+              else if(wact==='append')out=`Đã nối thêm vào ${wr.path} (nay ${fmtBytes(wr.size)}).`;
+              else if(wact==='edit')out=`Đã sửa ${wr.path} (nay ${fmtBytes(wr.size)}).`;
+              else if(wact==='mkdir')out=`Đã tạo thư mục ${wr.path}/.`;
+              else if(wact==='move')out=`Đã chuyển ${wr.from} → ${wr.to}.`;
+              else if(wact==='delete')out=`Đã xóa ${wr.path}.`;
+              else if(wact==='zip'){
+                if(!wr.file||!wr.file.id)out='Lỗi Workspace: server không trả về file ZIP.';
+                else{turnAttachments.push(wr.file.id);out=`Đã đóng gói Workspace thành "${wr.file.name}" (${fmtBytes(wr.file.size)}, ${wr.file.entryCount||0} file). File sẽ tự đính kèm nút tải trong câu trả lời của bạn.`}
+              }
+              else out='Đã thực hiện.';
             }
           }
           else if(c.name==='inspect_media'){
@@ -3317,6 +3368,7 @@ const act={
   newInvite:async()=>{const r=await api('/api/invite/create');if(r.err)return toast(r.err,'bad');drawInv(r.invites);toast('Đã tạo mã mời mới','ok',2000)},
   revoke:async d=>{const r=await api('/api/invite/revoke',{code:d.code});if(r.err)return toast(r.err,'bad');drawInv(r.invites)},
   delCurrent:()=>{const c=room;closePop();delRoom(c)},
+  exportWs:()=>{window.open(`${hub}/api/ws/download?room=${encodeURIComponent(room)}&token=${encodeURIComponent(tok)}`,'_blank')},
   exportRoom:()=>{window.open(`${hub}/api/rooms/export?room=${encodeURIComponent(room)}&token=${encodeURIComponent(tok)}`,'_blank')},
   mention:d=>mention(d.n),pickMention:d=>pickMention(+d.i),pickSlash:d=>pickSlash(+d.i),
   copyMsg:(d,b)=>copy(chatLog[+b.closest('.m').dataset.i].text),
@@ -3548,7 +3600,7 @@ async function openModModal(activeTab='bans'){
       <div class="mut" style="font-size:12px">Các quyền tách biệt hoàn toàn (có quyền Kick không tự có quyền Ban/Mute). Chỉ chủ phòng quản lý được.</div>
       ${cand.length?cand.map(u=>{const up=allP[u]||{};return`<div class="dec-card"><b>${esc(u)}</b><div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">${pNames.map(([k,lb])=>`<label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-modu="${esc(u)}" data-modk="${k}" ${up[k]?'checked':''} style="width:auto"> ${lb}</label>`).join('')}</div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveModPerm" data-u="${esc(u)}" type="button">Lưu quyền</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px">Chưa có thành viên khác trong phòng.</div>'}
       <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px"><b style="font-size:12.5px">Quyền & Vai trò của AI (Agent)</b><div class="mut" style="font-size:11.5px;margin-top:2px">Chủ phòng cấp quyền Tạo/Bỏ phiếu Vote, Duyệt hoàn thành tab (Reviewer) và Giám đốc AI.</div>
-      ${(()=>{const agP=roomInfo.agentPerms||{};const agList=[...new Set([...Object.keys(ags),...Object.keys(agP)])];return agList.length?agList.map(an=>{const ap=agP[an]||{};return`<div class="dec-card" style="margin-top:6px"><b>AI: ${esc(an)}</b><div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollCreate" ${ap.pollCreate?'checked':''} style="width:auto"> Tạo Vote</label><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollVote" ${ap.pollVote?'checked':''} style="width:auto"> Tham gia Vote</label><label class="row" style="gap:4px;font-size:12px;color:#6ee7b7"><input type="checkbox" data-agp="${esc(an)}" data-agk="taskApprove" ${ap.taskApprove?'checked':''} style="width:auto"> Duyệt tab (Reviewer)</label><label class="row" style="gap:4px;font-size:12px;color:#fde047"><input type="checkbox" data-act="toggleDirector" data-a="${esc(an)}" ${(roomInfo.directors||[]).includes(an)?'checked':''} style="width:auto"> ${ico('star',12)} Giám đốc AI (mặc định đủ mọi quyền)</label></div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveAgPerm" data-a="${esc(an)}" type="button">Lưu quyền AI</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Chưa có AI nào trong phòng.</div>'})()}</div>
+      ${(()=>{const agP=roomInfo.agentPerms||{};const agList=[...new Set([...Object.keys(ags),...Object.keys(agP)])];return agList.length?agList.map(an=>{const ap=agP[an]||{};return`<div class="dec-card" style="margin-top:6px"><b>AI: ${esc(an)}</b><div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollCreate" ${ap.pollCreate?'checked':''} style="width:auto"> Tạo Vote</label><label class="row" style="gap:4px;font-size:12px"><input type="checkbox" data-agp="${esc(an)}" data-agk="pollVote" ${ap.pollVote?'checked':''} style="width:auto"> Tham gia Vote</label><label class="row" style="gap:4px;font-size:12px;color:#6ee7b7"><input type="checkbox" data-agp="${esc(an)}" data-agk="taskApprove" ${ap.taskApprove?'checked':''} style="width:auto"> Duyệt tab (Reviewer)</label><label class="row" style="gap:4px;font-size:12px;color:#7dd3fc"><input type="checkbox" data-agp="${esc(an)}" data-agk="wsUse" ${ap.wsUse?'checked':''} style="width:auto"> Dùng Workspace</label><label class="row" style="gap:4px;font-size:12px;color:#fde047"><input type="checkbox" data-act="toggleDirector" data-a="${esc(an)}" ${(roomInfo.directors||[]).includes(an)?'checked':''} style="width:auto"> ${ico('star',12)} Giám đốc AI (mặc định đủ mọi quyền)</label></div><div class="row end" style="margin-top:6px"><button class="btn g xs" data-act="saveAgPerm" data-a="${esc(an)}" type="button">Lưu quyền AI</button></div></div>`}).join(''):'<div class="mut" style="font-size:12px;margin-top:4px">Chưa có AI nào trong phòng.</div>'})()}</div>
     </div>`;
   }else if(activeTab==='log'){
     body='<div id="modLogBox" class="mut" style="font-size:12px">Đang tải nhật ký kiểm duyệt…</div>';
