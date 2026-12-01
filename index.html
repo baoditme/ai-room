@@ -829,6 +829,7 @@ main{flex:1;min-height:0;overflow:auto;padding:14px 16px}
               <span class="ch-sep" aria-hidden="true"></span>
               <div class="ch-grp">
                 <button class="btn g xs" id="roomSkillsBtn" type="button" title="Skill cố định chung cho mọi AI trong phòng">Skill phòng <span id="roomSkillsBadge" class="pill hide">0</span></button>
+                <button class="btn g xs" data-act="openWorkspace" type="button" title="Mở thư mục Workspace chung của phòng">Workspace</button>
                 <button class="btn g xs" id="sumBtn" type="button" title="Nén trí nhớ / Tóm tắt ngữ cảnh phòng">Ngữ cảnh</button>
                 <button class="btn g xs" id="decBtn" type="button" title="Sổ quyết định của phòng">Sổ QĐ <span id="decBadge" class="pill hide">0</span></button>
                 <button class="btn g xs hide" id="modBtn" type="button" title="Kiểm duyệt & quản lý phòng">Kiểm duyệt</button>
@@ -2861,7 +2862,7 @@ const TOOLS=[
  {name:'read_file',d:'Đọc file văn bản/code theo fileId.',p:{fileId:str,offset:num,limit:num},r:['fileId'],needFile:1},
  {name:'zip_list',d:'Xem danh sách file trong .zip (fileId).',p:{fileId:str},r:['fileId'],needZip:1},
  {name:'zip_read',d:'Đọc file bên trong .zip (fileId, entryPath).',p:{fileId:str,entryPath:str},r:['fileId','entryPath'],needZip:1},
- {name:'create_zip',d:'Đóng gói nhiều file code/văn bản thành 1 file .zip thật để người dùng tải về ngay trong chat (filename, files: mảng [{path, content}]).',p:{filename:str,files:{type:'array',items:{type:'object',properties:{path:str,content:str},required:['path','content']}}},r:['filename','files']},
+ {name:'create_zip',d:'Đóng gói nhanh các file KHÔNG nằm trong Workspace thành 1 file .zip tải về trong chat (filename, files: [{path, content}]). Nếu đang dùng Workspace thì dùng ws_zip thay thế.',p:{filename:str,files:{type:'array',items:{type:'object',properties:{path:str,content:str},required:['path','content']}}},r:['filename','files']},
  {name:'ws_list',d:'Liệt kê file và thư mục trong Workspace chung của phòng (path?: chỉ xem 1 thư mục con).',p:{path:str},r:[],needWs:1},
  {name:'ws_read',d:'Đọc file trong Workspace (path, offset?, limit?).',p:{path:str,offset:num,limit:num},r:['path'],needWs:1},
  {name:'ws_write',d:'Ghi hoặc ghi đè 1 file trong Workspace. path có thể chứa thư mục con (vd src/main.js), thư mục tự tạo. content = toàn bộ nội dung file.',p:{path:str,content:str},r:['path','content'],needWs:1},
@@ -3044,10 +3045,13 @@ async function turn(a,k,R){
     :isGreet
     ?`\n[LỜI CHÀO VÀO PHÒNG]: Chào ngắn gọn 1–2 câu thân thiện với thành viên mới vào phòng và KHÔNG @tag AI khác.`
     :'';
-  const wsGuide=canWs?`\n- WORKSPACE CHUNG (thư mục làm việc của cả phòng, nằm trên server, còn đến khi phòng bị xóa): mọi file code/tài nguyên bạn làm ra PHẢI ghi vào Workspace bằng ws_write (path dạng thư mục/tệp, vd src/main.js; thư mục con tự tạo). File dài thì ghi từng phần bằng ws_append. TRƯỚC khi sửa hoặc ghép việc của AI khác: ws_list rồi ws_read để lấy nguyên văn, KHÔNG đoán từ chat (chat dài bị rút gọn). Sửa nhỏ dùng ws_edit. Khi cần giao sản phẩm cho người dùng thì gọi ws_zip (không cần dán lại nội dung). Không ghi đè file của AI khác khi chưa đọc lại bản mới nhất.`:'';
+  const wsGuide=canWs?`\n- WORKSPACE CHUNG (thư mục làm việc trực tiếp của cả phòng):
+  1. Khi làm dự án/nhiều file: ghi toàn bộ code & tài nguyên vào Workspace bằng ws_write (vd: src/main.js; thư mục tự tạo), file dài thì nối bằng ws_append — KHÔNG dán toàn bộ code dài ra khung chat làm tốn token.
+  2. Đọc trước khi sửa: luôn gọi ws_list rồi ws_read để đọc nguyên văn code mới nhất của đồng đội (đừng đoán từ chat); sửa nhỏ dùng ws_edit(path, old_str, new_str) với old_str khớp chính xác và duy nhất.
+  3. Bàn giao sản phẩm: gọi ws_zip(filename, path?) để tự nén Workspace thành file .zip đính kèm nút tải thẳng cho người dùng (không dùng create_zip nếu file đã nằm trong Workspace).`:'';
   const toolGuide=`\nQuy tắc trình bày & dùng công cụ:
 - Không bỏ dở giữa chừng: TUYỆT ĐỐI không nhắn câu hứa suông kiểu 'Tôi sẽ làm ngay...' rồi dừng; đã nhận việc thì làm thẳng ra kết quả và gọi task_done trong lượt, chỉ dừng khi thật sự cần hỏi người dùng.
-- Khi viết code hoàn chỉnh, LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to gọn gàng.
+- Khi trả lời code ngắn trực tiếp trong chat (không ghi Workspace), LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to.
 - Chia việc & gộp tab tối giản (áp dụng cho mọi lĩnh vực: Minecraft, Roblox, Blender, Web, thiết kế, v.v.): Chia logic theo nhóm lớn và GỘP vào ít tab việc nhất có thể (vd: dựng hình/build 1 tab, code/script 1 tab, QA/kiểm thử 1 tab — tuyệt đối KHÔNG tạo 8–9 tab vụn vặt). Trong phối hợp nhóm / /swarm, CHỈ AI điều phối (Coordinator / Giám đốc AI) mới tạo tab bằng task_add; các AI khác nhận việc và làm trong đúng tab được giao, KHÔNG giới hạn số AI trên cùng 1 tab việc — nhiều AI có thể cùng gọi task_claim vào chung 1 tab để phối hợp làm cùng nhau dưới sự điều phối của Giám đốc AI. Trước khi tạo tab luôn kiểm tra Bảng việc để không tạo trùng. Khi /swarm hoàn tất, Coordinator gửi 1 tóm tắt ngắn gọn ra Chat chung (tab đã xong, kết quả chính, mục chờ người dùng nghiệm thu) rồi dừng gọn.
 - Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done đề xuất chờ AI Reviewer hoặc chủ phòng xét duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).${wsGuide}`;
   const enabledRoomSkills=(R.skills||[]).filter(s=>s&&s.enabled!==false&&s.content);
@@ -3213,7 +3217,7 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
             get_time:`Kiểm tra thời gian hiện tại`
           };
           pushThought(descMap[c.name]||('Dùng công cụ '+c.name),true);
-          if(c.name==='room_send'){R.tx({t:'chat',channel:'general',text:String(x.text||'')});out='đã gửi ra Chat chung'}
+          if(c.name==='room_send'){const at=turnAttachments.length?turnAttachments.splice(0,8):[];R.tx({t:'chat',channel:'general',text:String(x.text||''),...(at.length?{attachments:at}:{})});out='đã gửi ra Chat chung'+(at.length?' (kèm '+at.length+' tệp đính kèm)':'')}
           else if(c.name==='task_chat'){R.tx({t:'chat',channel:'task:'+(+x.taskId),text:String(x.text||'')});out='đã gửi vào ô việc #'+x.taskId}
           else if(c.name==='task_add'){
             const ti=String(x.title||'').trim();
@@ -3375,8 +3379,9 @@ const act={
   delCurrent:()=>{const c=room;closePop();delRoom(c)},
   openWorkspace:()=>{popWsPath='';openPop('workspace')},
   wsFolder:d=>{popWsPath=d.path||'';renderPop()},
-  wsOpenFile:async d=>{const r=await api('/api/ws',{room,action:'read',path:d.path,limit:60000});const box=$('wsPreview');if(!box)return;if(!r.ok){box.innerHTML=`<div class="note bad">${esc(r.err||'Không đọc được file')}</div>`;return;}box.innerHTML=`<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:9px"><div class="row"><b style="font-size:12px;overflow-wrap:anywhere">${esc(r.path)}</b><button class="btn g xs" data-act="copyText" data-t="${esc(r.text).replace(/&quot;/g,'&amp;')}" type="button">Copy</button></div><small class="mut">${fmtBytes(r.size)} · ${r.totalChars} ký tự</small><pre class="zs-pre" style="max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.text)}${r.totalChars>r.text.length?'\n… nội dung còn lại bị lược bớt':''}</pre></div>`;},
-  wsDelete:async d=>{if(!confirm('Xóa '+d.path+' khỏi Workspace?'))return;const r=await api('/api/ws',{room,action:'delete',path:d.path});if(r.err)return toast(r.err,'bad');toast('Đã xóa '+d.path,'ok');renderPop()},
+  wsOpenFile:async d=>{const r=await api('/api/ws',{room,action:'read',path:d.path,limit:60000});const box=$('wsPreview');if(!box)return;if(!r.ok){box.innerHTML=`<div class="note bad">${esc(r.err||'Không đọc được file')}</div>`;return;}window._wsPreviewTxt=r.text||'';box.innerHTML=`<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:9px"><div class="row"><b style="font-size:12px;overflow-wrap:anywhere">${esc(r.path)}</b><button class="btn g xs" data-act="copyWsPreview" type="button">Copy</button></div><small class="mut">${fmtBytes(r.size)} · ${r.totalChars} ký tự</small><pre class="zs-pre" style="max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.text)}${r.totalChars>r.text.length?'\n… nội dung còn lại bị lược bớt':''}</pre></div>`;},
+  copyWsPreview:()=>copy(window._wsPreviewTxt||'','Đã copy nội dung file Workspace'),
+  wsDelete:async d=>{if(!await ask({title:'Xóa khỏi Workspace?',text:'Bạn chắc chắn muốn xóa “'+d.path+'”?',ok:'Xóa',danger:true}))return;const r=await api('/api/ws',{room,action:'delete',path:d.path});if(r.err)return toast(r.err,'bad');toast('Đã xóa '+d.path,'ok');renderPop()},
   exportWs:()=>{window.open(`${hub}/api/ws/download?room=${encodeURIComponent(room)}&token=${encodeURIComponent(tok)}`,'_blank')},
   exportRoom:()=>{window.open(`${hub}/api/rooms/export?room=${encodeURIComponent(room)}&token=${encodeURIComponent(tok)}`,'_blank')},
   mention:d=>mention(d.n),pickMention:d=>pickMention(+d.i),pickSlash:d=>pickSlash(+d.i),
