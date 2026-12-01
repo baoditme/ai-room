@@ -433,6 +433,23 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 .o3d-eb{border:0;border-radius:7px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;color:#fff}
 .o3d-eb.mv{background:#4f46e5}.o3d-eb.ok{background:#10b981}.o3d-eb.no{background:#ef4444}
 #officeCfgPop{position:absolute;top:44px;right:10px;z-index:12;background:rgba(18,12,40,.97);border:1.5px solid #6d4aff;border-radius:12px;padding:10px 12px;box-shadow:0 12px 28px rgba(0,0,0,.55);font-size:12.5px;min-width:210px}
+.pasted-unwrap{border:0;border-radius:6px;background:#263b63;color:#dbeafe;font-size:10px;font-weight:700;padding:2px 6px;cursor:pointer;line-height:1.3}
+.pasted-unwrap:hover{background:#3b82f6;color:#fff}
+#voiceBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;background:linear-gradient(90deg,#0f1c1a,#10192b);border-bottom:1px solid #1f3b35}
+.vc-list{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:140px}
+.vc-user{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:99px;background:#0b1324;border:1.5px solid #243656;font-size:12px;transition:border-color .15s,box-shadow .15s}
+.vc-user.spk{border-color:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.28)}
+.vc-user.mut{opacity:.72}
+.vc-av{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:#fff;overflow:hidden;flex:none}
+.vc-av img{width:100%;height:100%;object-fit:cover}
+.vc-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vc-btn-on{background:#16a34a !important;border-color:#22c55e !important;color:#fff !important}
+.vc-btn-bad{background:#dc2626 !important;border-color:#ef4444 !important;color:#fff !important}
+.rsk-card{border:1px solid #233454;background:#0b1324;border-radius:11px;padding:9px 11px;display:flex;flex-direction:column;gap:6px}
+.rsk-card.off{opacity:.58}
+.rsk-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rsk-pre{font-size:12px;color:#cbd5e1;white-space:pre-wrap;max-height:92px;overflow:hidden;line-height:1.4}
+#officePlayBtn.on{background:#10b981 !important;border-color:#34d399 !important;color:#052e16 !important;font-weight:700}
 
 </style><script type="importmap">{"imports":{"three":"https://esm.sh/three@0.160.0"}}</script>
 </head><body>
@@ -449,6 +466,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
   <div id="officeDrag">
     <div class="row" style="gap:7px"><b style="font-size:13px;color:#e9d5ff">Văn phòng AI 3D</b><span class="mut" id="officeSub" style="font-size:11px">Kéo để di chuyển · Xoay &amp; Zoom để xem</span></div>
     <div class="row" style="gap:5px">
+      <button class="btn g xs" id="officePlayBtn" type="button" title="Chuyển sang đi bộ 3D trong văn phòng (WASD / Joystick)">Chơi 3D</button>
       <button class="btn g xs" id="officeCfgBtn" type="button" title="Cài đặt văn phòng">⚙</button>
       <button class="btn g xs" id="officeFullBtn" type="button" title="Phóng to / Thu nhỏ">⛶</button>
       <button class="btn d xs" id="officeCloseBtn" type="button" title="Đóng">✕</button>
@@ -565,6 +583,8 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
             <span id="conn" class="mut" style="font-size:12px"><span class="dot"></span><span class="ct">Đã kết nối</span></span>
             <button class="btn g sm" id="aiToggle" type="button"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg> Bật AI</button>
             <button class="btn sm" id="officeBtn" type="button" title="Mở Văn phòng AI 3D trực tiếp" style="background:#5b3bb8;border-color:#7c5cff">Văn phòng AI</button>
+            <button class="btn g sm" id="callBtn" type="button" title="Gọi thoại nhóm (Voice Call)">Call <span id="callBadge" class="pill hide" style="margin-left:3px;padding:0 5px;font-size:10px;background:#16a34a;color:#fff">0</span></button>
+            <button class="btn g sm" id="roomSkillsBtn" type="button" title="Skill cố định chung cho mọi AI trong phòng">Skill phòng <span id="roomSkillsBadge" class="pill hide" style="margin-left:3px;padding:0 5px;font-size:10px">0</span></button>
             <button class="btn g sm" id="sumBtn" type="button" title="Nén trí nhớ / Tóm tắt ngữ cảnh phòng">Ngữ cảnh</button>
             <button class="btn g sm" id="decBtn" type="button" title="Sổ quyết định của phòng">Sổ QĐ <span id="decBadge" class="pill hide" style="margin-left:3px;padding:0 5px;font-size:10px">0</span></button>
             <button class="btn g sm hide" id="modBtn" type="button" title="Kiểm duyệt & quản lý phòng">Kiểm duyệt</button>
@@ -572,6 +592,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
             <button class="btn g sm" id="leaveBtn" type="button">Rời</button>
           </div>
           <div id="chanBar" class="hide"></div>
+          <div id="voiceBar" class="hide"></div>
           <div id="modBanner" class="hide"></div>
           <div id="propBar" class="hide"></div>
           <div id="pinBar" class="hide"></div>
@@ -591,7 +612,7 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
               <button class="btn g ic" id="stopBtn" type="button" title="Dừng tất cả AI ngay lập tức"><svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><rect width="12" height="12" x="6" y="6" rx="2" fill="currentColor" stroke="none"/></svg></button>
               <button class="btn ic" id="sendBtn" type="button">Gửi <svg class="svg-ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
             </div>
-            <div class="hint"><span>Enter gửi · Shift+Enter xuống dòng · Dán &gt;150 chữ tự thu gọn · Kéo thả/Ctrl+V ảnh</span><span><button class="link" id="copyChat" type="button">Copy chat</button></span></div>
+            <div class="hint"><span>Enter gửi · Shift+Enter xuống dòng · Dán &gt;500 chữ tự thu gọn · Kéo thả/Ctrl+V ảnh</span><span><button class="link" id="copyChat" type="button">Copy chat</button></span></div>
           </div>
         </section>
       </div>
@@ -1536,7 +1557,7 @@ window.addEventListener('blur',()=>sendPresence());
 window.addEventListener('focus',()=>sendPresence());
 window.addEventListener('beforeunload',()=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify({t:'leave'}))}catch{}});
 
-let roomDecisions=[],roomProposals=[],roomSummary='',roomPolls={},replyTarget=null;
+let roomDecisions=[],roomProposals=[],roomSummary='',roomPolls={},roomSkills=[],voiceMembers=[],remoteOfficePlayers={},replyTarget=null;
 const WF_LBL={propose:'Đề xuất',critique:'Phản biện',revise:'Sửa',finalize:'Chốt'};
 function updDecBadge(){
   const b=$('decBadge');if(!b)return;
@@ -1634,7 +1655,7 @@ function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span clas
 function leaveRoomLocal(){
   leaving=true;stopAll();if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({t:'leave'}))}catch{}}if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
   $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
-  ags={};tks=[];roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};replyTarget=null;renderReplyBar();closeOfficeWin();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
+  ags={};tks=[];leaveVoiceCall(true);roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};roomSkills=[];voiceMembers=[];remoteOfficePlayers={};updRoomSkillsBadge();renderVoiceBar();replyTarget=null;renderReplyBar();closeOfficeWin();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
 
@@ -1680,8 +1701,18 @@ function onWs(m){
     toast(m.text||'Cảnh báo tham khảo: có thể liên quan quyết định đã lưu.','info',6500);
   }else if(m.t==='note'){
     notes.push(m.n);updMail();toast(`${m.n.agent}: ${m.n.text}`,'bad',5500);if(popKind==='mail')renderPop();
+  }else if(m.t==='skills_update'){
+    roomSkills=m.skills||[];updRoomSkillsBadge();
+  }else if(m.t==='voice_members'){
+    voiceMembers=m.members||[];renderVoiceBar();syncVoicePeers();if(officeInst)officeInst.setVoiceSpeaking(voiceMembers);
+  }else if(m.t==='voice_signal'){
+    onVoiceSignal(m.from,m.data);
+  }else if(m.t==='office_pos'){
+    if(m.user&&m.user!==me){remoteOfficePlayers[m.user]={x:m.x,z:m.z,yaw:m.yaw,walking:!!m.walking};if(officeInst)officeInst.updateRemotePlayer(m.user,remoteOfficePlayers[m.user]);}
+  }else if(m.t==='office_player_leave'){
+    if(m.user){delete remoteOfficePlayers[m.user];if(officeInst)officeInst.removeRemotePlayer(m.user);}
   }else if(m.t==='state'){
-    ags=m.agents||{};tks=m.tasks||[];roomDecisions=m.decisions||[];roomProposals=m.proposals||[];roomSummary=m.summary||'';roomPolls=m.polls||{};refreshPollCards();pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
+    ags=m.agents||{};tks=m.tasks||[];roomDecisions=m.decisions||[];roomProposals=m.proposals||[];roomSummary=m.summary||'';roomPolls=m.polls||{};roomSkills=m.skills||[];voiceMembers=m.voice||[];remoteOfficePlayers=m.officePlayers||{};updRoomSkillsBadge();renderVoiceBar();syncVoicePeers();if(officeInst){officeInst.syncRemotePlayers(remoteOfficePlayers);officeInst.setVoiceSpeaking(voiceMembers);}refreshPollCards();pinnedIds=m.pinned||[];usersOn=m.users||[];userAvs=m.userAvs||{};userStates=m.userStates||{};
     $('tot').textContent=(m.total||0)+' token';
     Object.keys(ags).forEach(n=>aiSeen.add(n));
     for(const n of [...selectedAIs])if(!ags[n])selectedAIs.delete(n);
@@ -1980,7 +2011,7 @@ function renderTray(){
   el.innerHTML=pendingPasted.map((p,i)=>`<div class="pasted-card" data-act="editPendingPasted" data-i="${i}">
       <button class="pasted-x" data-act="rmPendingPasted" data-i="${i}" type="button" title="Xóa">✕</button>
       <div class="pv-txt">${esc(p.text.slice(0,180))}</div>
-      <div class="pv-foot"><span class="pasted-badge">PASTED</span><span class="pasted-ic">${ico('edit',12)}</span></div>
+      <div class="pv-foot"><span class="pasted-badge">PASTED</span><div class="row" style="gap:4px"><button class="pasted-unwrap" data-act="unwrapPasted" data-i="${i}" type="button" title="Đưa toàn bộ nội dung ra khung nhắn">Dán ra</button><span class="pasted-ic">${ico('edit',12)}</span></div></div>
     </div>`).join('')+
     pendingFiles.map((f,i)=>{
       if(f.previewUrl)return`<div class="tray-img" title="${esc(f.name)}"><img src="${f.previewUrl}" alt="${esc(f.name)}"><div class="img-cap">${esc(f.name)}</div>${f.uploading?'<div class="up-ov">Đang tải…</div>':''}<button class="pasted-x" data-act="rmPendingFile" data-i="${i}" type="button" title="Xóa">✕</button></div>`;
@@ -2521,7 +2552,9 @@ function boot(a){
     if(m.t==='hist')R.hist=m.msgs.map(x=>({ch:x.channel||'general',line:fmtHistLine(x)})).slice(-60);
     else if(m.t==='chat')R.hist=[...R.hist,{ch:m.channel||'general',line:fmtHistLine(m)}].slice(-60);
     else if(m.t==='stream'&&m.done&&m.msg)R.hist=[...R.hist,{ch:m.msg.channel||'general',line:fmtHistLine(m.msg)}].slice(-60);
-    else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{};R.users=m.users||[];R.userGenders=m.userGenders||{};R.decisions=m.decisions||[];R.summary=m.summary||'';R.polls=m.polls||{}}
+    else if(m.t==='state'){R.tasks=m.tasks||[];R.peers=m.agents||{};R.users=m.users||[];R.userGenders=m.userGenders||{};R.decisions=m.decisions||[];R.summary=m.summary||'';R.polls=m.polls||{};R.skills=m.skills||[];R.voice=m.voice||[]}
+    else if(m.t==='skills_update'){R.skills=m.skills||[]}
+    else if(m.t==='voice_members'){R.voice=m.members||[]}
     else if(m.t==='stop'){R.stop=1;R.again=0;if(R.abort)R.abort.abort();R.tx({t:'skill_status',skill:'',active:false})}
     else if(m.t==='human_interject'){
       const tgs=Array.isArray(m.targets)?m.targets:[];
@@ -2577,7 +2610,11 @@ async function turn(a,k,R){
 - Khi viết code hoàn chỉnh, LUÔN bọc trọn trong 1 khối Markdown \`\`\`ngôn_ngữ ... \`\`\` để người dùng Copy/Tải/Phóng to gọn gàng.
 - Chia việc & tạo tab có kỷ luật: Khi người dùng kêu chia việc, hãy bàn ngắn với @AI khác, MỖI AI CHỈ NHẬN TỐI ĐA 1 VIỆC (task_claim) cùng lúc — thấy việc hết slot hoặc đã có AI nhận thì chọn việc khác còn trống. Trước khi tạo tab (task_add), luôn kiểm tra Bảng việc: nếu đã có tab cùng tính chất thì KHÔNG tạo trùng (nếu lỡ có tab trùng chưa ai làm thì xóa bớt bằng task_delete, chỉ giữ 1 tab duy nhất rồi vào task_chat của tab đó).
 - Công cụ có sẵn: ${T.map(t=>t.name).join(', ')}. Chỉ gọi khi thật sự cần; với tệp đính kèm dùng read_file/zip_list/zip_read/inspect_media; với việc dùng task_add/task_claim/task_chat/task_review/task_done (task_done chỉ đề xuất chờ người duyệt); đề xuất chốt quyết định bằng propose_decision; KHÔNG tự ban/mute (chỉ dùng propose_mod_action nếu cần duyệt).`;
-  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${isDir?' [BẠN LÀ GIÁM ĐỐC AI CỦA PHÒNG: chịu trách nhiệm rã việc, dùng dispatch_tasks phân công cho đội ngũ, quản lý tiến độ VÀ vẫn trực tiếp tham gia làm việc!]':''}${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${peerList?`\nAI đồng đội: ${peerList} (lượt tranh luận còn lại: ${R.debateLeft}). Quy tắc tag: trong chat bình thường KHÔNG tự ý @tag AI khác (tag tên người dùng thì được); CHỈ khi người dùng kêu chia việc/bàn luận/phản biện nhóm thì các AI liên quan mới chủ động @tag nhau để bàn bạc và chốt phương án`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
+  const enabledRoomSkills=(R.skills||[]).filter(s=>s&&s.enabled!==false&&s.content);
+  const rSkillTxt=enabledRoomSkills.length?`\nSkill cố định chung của phòng (TẤT CẢ AI trong phòng bắt buộc tuân thủ):\n`+enabledRoomSkills.map(s=>`[${s.name}]\n${s.content}`).join('\n---\n'):'';
+  const voiceList=(R.voice||[]).map(v=>`${v.user}${v.muted?'(tắt mic)':''}`).join(', ');
+  const voiceTxt=voiceList?`\nCuộc gọi thoại (Voice Call) đang hoạt động — người đang trong call: ${voiceList}.`:'';
+  const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Vai trò: ${a.role||'trợ lý đa năng'}.${isDir?' [BẠN LÀ GIÁM ĐỐC AI CỦA PHÒNG: chịu trách nhiệm rã việc, dùng dispatch_tasks phân công cho đội ngũ, quản lý tiến độ VÀ vẫn trực tiếp tham gia làm việc!]':''}${rSkillTxt}${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${voiceTxt}${peerList?`\nAI đồng đội: ${peerList} (lượt tranh luận còn lại: ${R.debateLeft}). Quy tắc tag: trong chat bình thường KHÔNG tự ý @tag AI khác (tag tên người dùng thì được); CHỈ khi người dùng kêu chia việc/bàn luận/phản biện nhóm thì các AI liên quan mới chủ động @tag nhau để bàn bạc và chốt phương án`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
 
   const list=hasTasks?(R.tasks||[]).map(t=>{const bl=(t.dependsOn||[]).filter(id=>{const d=(R.tasks||[]).find(y=>y.id===id);return d&&d.state!=='xong'});return`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${bl.length?'[Chờ #'+bl.join(',#')+']':''}${t.role?'('+t.role+')':''} ${t.title}${t.criteria?' | Tiêu chí: '+t.criteria.slice(0,100):''}`}).join('\n'):'';
   p.init(ms,`${list?`Bảng việc:\n${list}\n\n`:''}Hội thoại gần đây:\n${histJoined}\n\nLượt của bạn:`);
@@ -2847,6 +2884,16 @@ const act={
   viewPasted:d=>{const m=chatLog[+d.mi],p=m&&m.pasted&&m.pasted[+d.pi];if(p)openPastedModal(p.text,false)},
   editPendingPasted:d=>{const i=+d.i,p=pendingPasted[i];if(p)openPastedModal(p.text,true,nv=>{if(!nv.trim())pendingPasted.splice(i,1);else pendingPasted[i]={text:nv};renderTray()})},
   rmPendingPasted:d=>{pendingPasted.splice(+d.i,1);renderTray()},
+  unwrapPasted:d=>{
+    const i=+d.i,p=pendingPasted[i];if(!p)return;
+    pendingPasted.splice(i,1);renderTray();
+    const ta=$('msg'),cur=ta.value,s=ta.selectionStart??cur.length,e=ta.selectionEnd??cur.length;
+    const sep=(s>0&&cur[s-1]!=='\n'&&cur[s-1]!==' ')?'\n':'';
+    ta.value=(cur.slice(0,s)+sep+p.text+cur.slice(e)).slice(0,30000);
+    ta.focus();const pos=Math.min(ta.value.length,s+sep.length+p.text.length);
+    try{ta.setSelectionRange(pos,pos)}catch{}
+    ta.dispatchEvent(new Event('input'));
+  },
   rmPendingFile:d=>{const f=pendingFiles[+d.i];if(f&&f.previewUrl)URL.revokeObjectURL(f.previewUrl);pendingFiles.splice(+d.i,1);renderTray()},
   zoomImg:d=>{const lb=document.createElement('div');lb.id='lightbox';lb.innerHTML=`<img src="${d.src}">`;lb.onclick=()=>lb.remove();document.body.appendChild(lb)},
   previewFile:async d=>{
@@ -3344,8 +3391,17 @@ async function openOfficeWin(){
   if(!officeInst&&!officeLoading){
     officeLoading=true;$('officeSub').textContent='Đang nạp văn phòng 3D…';
     try{
-      const mod=await import('./office3d.js?v=39');
-      officeInst=mod.createOffice3D($('officeCanvas'),$('officeLabels'),{onSelectAgent:renderOfficeSelBar});
+      const mod=await import('./office3d.js?v=42');
+      officeInst=mod.createOffice3D($('officeCanvas'),$('officeLabels'),{
+        onSelectAgent:renderOfficeSelBar,
+        onPlayerMove:pos=>{if(ws&&ws.readyState===1)try{ws.send(JSON.stringify({t:'office_pos',...pos}))}catch{}},
+        onInteractAgent:agName=>{
+          const ta=$('msg');if(!ta)return;
+          const pref='@'+agName+' ';
+          if(!ta.value.startsWith(pref))ta.value=pref+ta.value;
+          ta.focus();toast(`Đã chọn nhắn nhanh cho @${agName}`,'info',1800);
+        }
+      });
       $('officeSub').textContent='Kéo tiêu đề để di chuyển · Xoay & Zoom để xem';
     }catch(e){
       officeLoading=false;officeOpen=false;win.classList.add('hide');
@@ -3353,12 +3409,15 @@ async function openOfficeWin(){
     }
     officeLoading=false;
   }
-  if(officeInst){officeInst.start();pushOfficeState()}
+  if(officeInst){officeInst.start();pushOfficeState();officeInst.syncRemotePlayers(remoteOfficePlayers);officeInst.setVoiceSpeaking(voiceMembers);}
 }
 function closeOfficeWin(){
   officeOpen=false;
   const win=$('officeWin');if(win)win.classList.add('hide');
-  if(officeInst)officeInst.stop();
+  if(officeInst){
+    if(officeInst.isPlayMode&&officeInst.isPlayMode()){officeInst.setPlayMode(false);const pb=$('officePlayBtn');if(pb){pb.classList.remove('on');pb.textContent='Chơi 3D'}}
+    officeInst.stop();
+  }
 }
 // Drag & resize floating window
 (function initOfficeDragResize(){
@@ -3393,6 +3452,278 @@ function closeOfficeWin(){
   grip.addEventListener('pointerup',()=>{resz=null});
   window.addEventListener('resize',()=>{if(officeInst&&officeOpen)officeInst.resize()});
 })();
+
+/* ================= Chơi 3D nút bật/tắt ================= */
+if($('officePlayBtn'))on('officePlayBtn',()=>{
+  if(!officeInst)return;
+  const next=!(officeInst.isPlayMode&&officeInst.isPlayMode());
+  officeInst.setPlayMode(next,me||'Bạn');
+  const pb=$('officePlayBtn');
+  pb.classList.toggle('on',next);
+  pb.textContent=next?'Thoát Chơi 3D':'Chơi 3D';
+  $('officeSub').textContent=next?'WASD / Joystick để đi bộ · Kéo chuột xoay góc · [E] gần AI để nhắn':'Kéo tiêu đề để di chuyển · Xoay & Zoom để xem';
+  if(next){$('officeEditChk').checked=false;officeInst.setEditMode(false);}
+});
+
+/* ================= Skill cố định chung cho cả phòng ================= */
+function updRoomSkillsBadge(){
+  const b=$('roomSkillsBadge');if(!b)return;
+  const n=(roomSkills||[]).filter(s=>s.enabled!==false).length;
+  b.textContent=n;b.classList.toggle('hide',!n);
+}
+function estTokens(str){return Math.ceil(String(str||'').length/4)}
+function openRoomSkillsModal(){
+  const canE=canRoom('edit');
+  const enabledTok=(roomSkills||[]).filter(s=>s.enabled!==false).reduce((a,s)=>a+estTokens(s.name+' '+s.content),0);
+  const warnTok=enabledTok>1500?`<span style="color:#fbbf24;font-weight:600"> (Hơi dài — dễ tốn token trên model miễn phí)</span>`:'';
+  const listHtml=(roomSkills||[]).length?roomSkills.map(s=>`<div class="rsk-card ${s.enabled===false?'off':''}">
+    <div class="rsk-hd">
+      <div class="row" style="gap:7px"><b>${esc(s.name)}</b><span class="mut" style="font-size:11px">~${estTokens(s.content)} token</span></div>
+      <div class="row" style="gap:5px">
+        ${canE?`<button class="btn g xs rsk-tog" data-id="${esc(s.id)}" type="button">${s.enabled===false?'Đang tắt':'Đang bật'}</button>
+        <button class="btn g xs rsk-ed" data-id="${esc(s.id)}" type="button">Sửa</button>
+        <button class="btn g xs rsk-del" data-id="${esc(s.id)}" type="button" style="color:#fca5a5">Xóa</button>`:`<span class="mut" style="font-size:11px">${s.enabled===false?'Tắt':'Đang bật'}</span>`}
+      </div>
+    </div>
+    <div class="rsk-pre">${esc(s.content)}</div>
+  </div>`).join(''):`<div class="mut" style="font-size:12.5px;padding:8px 0">Chưa có Skill cố định nào cho phòng này.</div>`;
+  openModal(`<h3>Skill cố định của phòng</h3>
+    <p class="mut" style="font-size:12px;margin-bottom:8px">Mọi AI trong phòng đều tự động đọc chung các Skill đang bật. Tổng đang bật: <b>~${enabledTok} token</b>${warnTok}.</p>
+    <div id="rskList" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow:auto;margin-bottom:10px">${listHtml}</div>
+    ${canE?`<div style="border-top:1px solid #223352;padding-top:9px;display:flex;flex-direction:column;gap:7px">
+      <div class="row" style="justify-content:space-between;gap:6px">
+        <b id="rskFormTitle" style="font-size:12.5px">Thêm Skill mới</b>
+        <label class="btn g xs" style="cursor:pointer">Nhập file .md <input id="rskMdIn" type="file" accept=".md,.txt" hidden></label>
+      </div>
+      <input id="rskName" maxlength="60" placeholder="Tên Skill (vd: Chuẩn code Roblox Luau, Quy tắc trả lời...)">
+      <textarea id="rskBody" rows="5" maxlength="8000" placeholder="Nội dung hướng dẫn / quy tắc chung mà tất cả AI trong phòng phải tuân theo..."></textarea>
+      <div class="row end" style="gap:6px">
+        <button class="btn g sm hide" id="rskCancelEd" type="button">Hủy sửa</button>
+        <button class="btn sm" id="rskSaveBtn" type="button">Lưu Skill</button>
+        <button class="btn g sm" id="rskCloseBtn" type="button">Đóng</button>
+      </div>
+    </div>`:`<div class="row end"><button class="btn g sm" id="rskCloseBtn" type="button">Đóng</button></div>`}`);
+  on('rskCloseBtn',closeModal);
+  if(!canE)return;
+  let editId='';
+  const resetForm=()=>{editId='';$('rskFormTitle').textContent='Thêm Skill mới';$('rskName').value='';$('rskBody').value='';$('rskCancelEd').classList.add('hide')};
+  on('rskCancelEd',resetForm);
+  on('rskMdIn',async e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    const txt=await f.text();
+    if(!$('rskName').value.trim())$('rskName').value=f.name.replace(/\.(md|txt)$/i,'').slice(0,60);
+    $('rskBody').value=txt.slice(0,8000);
+    e.target.value='';
+  },'change');
+  on('rskSaveBtn',async()=>{
+    const name=$('rskName').value.trim(),content=$('rskBody').value.trim();
+    if(!name||!content)return toast('Nhập đủ tên và nội dung Skill nhé','bad',2200);
+    const r=await api('/api/rooms/skills',{room,action:'save',id:editId,name,content});
+    if(r.err)return toast(r.err,'bad');
+    roomSkills=r.skills||[];updRoomSkillsBadge();openRoomSkillsModal();toast('Đã lưu Skill phòng','ok',2000);
+  });
+  document.querySelectorAll('.rsk-tog').forEach(b=>b.onclick=async()=>{
+    const r=await api('/api/rooms/skills',{room,action:'toggle',id:b.dataset.id});
+    if(r.err)return toast(r.err,'bad');
+    roomSkills=r.skills||[];updRoomSkillsBadge();openRoomSkillsModal();
+  });
+  document.querySelectorAll('.rsk-del').forEach(b=>b.onclick=async()=>{
+    const r=await api('/api/rooms/skills',{room,action:'delete',id:b.dataset.id});
+    if(r.err)return toast(r.err,'bad');
+    roomSkills=r.skills||[];updRoomSkillsBadge();openRoomSkillsModal();toast('Đã xóa Skill','ok',1800);
+  });
+  document.querySelectorAll('.rsk-ed').forEach(b=>b.onclick=()=>{
+    const sk=roomSkills.find(x=>x.id===b.dataset.id);if(!sk)return;
+    editId=sk.id;$('rskFormTitle').textContent='Đang sửa Skill: '+sk.name;
+    $('rskName').value=sk.name;$('rskBody').value=sk.content;$('rskCancelEd').classList.remove('hide');$('rskName').focus();
+  });
+}
+if($('roomSkillsBtn'))on('roomSkillsBtn',openRoomSkillsModal);
+
+/* ================= Call nhóm Voice kiểu Discord (WebRTC Audio + VAD + Nói cho AI) ================= */
+let voiceJoined=false,voiceMuted=false,voiceDeafened=false,voiceStream=null,voiceAudioCtx=null,voiceVadTimer=0,voiceSpeakingNow=false;
+const voicePeers=new Map(); // peerName -> { pc, audioEl }
+const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+let sttRec=null,sttListening=false;
+
+function renderVoiceBar(){
+  const btn=$('callBtn'),badge=$('callBadge'),bar=$('voiceBar');
+  if(!btn||!bar)return;
+  const cnt=(voiceMembers||[]).length;
+  if(badge){badge.textContent=cnt;badge.classList.toggle('hide',!cnt)}
+  btn.classList.toggle('vc-btn-on',voiceJoined);
+  if(!voiceJoined&&!cnt){bar.classList.add('hide');bar.innerHTML='';return}
+  bar.classList.remove('hide');
+  const listHtml=(voiceMembers||[]).map(v=>{
+    const av=userAvs[v.user]||(v.user===me?myAv:'');
+    const avInner=av?`<img src="${esc(av)}" alt="">`:esc((v.user||'?').slice(0,2).toUpperCase());
+    const bg=av?'transparent':`hsl(${hue(v.user)} 62% 38%)`;
+    const cls=`vc-user${v.speaking&&!v.muted?' spk':''}${v.muted?' mut':''}`;
+    return `<span class="${cls}" title="${esc(v.user)}${v.muted?' (Tắt mic)':v.speaking?' (Đang nói)':''}">
+      <span class="vc-av" style="background:${bg}">${avInner}</span>
+      <span>${esc(v.user)}${v.muted?' (Tắt mic)':''}</span>
+    </span>`;
+  }).join('');
+  bar.innerHTML=`<div class="vc-list"><span class="mut" style="font-size:11.5px;font-weight:700;color:#4ade80">VOICE</span>${listHtml}</div>
+    <div class="vc-acts">
+      ${voiceJoined?`
+        <button class="btn g xs ${voiceMuted?'vc-btn-bad':''}" id="vcMuteBtn" type="button">${voiceMuted?'Bật Mic':'Tắt Mic'}</button>
+        <button class="btn g xs ${voiceDeafened?'vc-btn-bad':''}" id="vcDeafBtn" type="button">${voiceDeafened?'Bật Loa':'Tắt Loa'}</button>
+        <button class="btn g xs ${sttListening?'vc-btn-on':''}" id="vcSttBtn" type="button" title="Nói tiếng Việt để tự chuyển thành tin nhắn gửi AI">${sttListening?'Đang nghe…':'Nói cho AI'}</button>
+        <button class="btn xs vc-btn-bad" id="vcLeaveBtn" type="button">Rời Call</button>
+      `:`<button class="btn xs vc-btn-on" id="vcJoinBtn" type="button">Tham gia Call</button>`}
+    </div>`;
+  if($('vcJoinBtn'))on('vcJoinBtn',joinVoiceCall);
+  if($('vcLeaveBtn'))on('vcLeaveBtn',()=>leaveVoiceCall(false));
+  if($('vcMuteBtn'))on('vcMuteBtn',toggleVoiceMute);
+  if($('vcDeafBtn'))on('vcDeafBtn',toggleVoiceDeafen);
+  if($('vcSttBtn'))on('vcSttBtn',toggleVoiceStt);
+}
+
+async function joinVoiceCall(){
+  if(voiceJoined)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    return toast('Trình duyệt không hỗ trợ Mic (cần chạy trên HTTPS hoặc localhost)','bad',4500);
+  }
+  try{
+    voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  }catch(e){
+    return toast('Không mở được Micro: '+(e.message||e.name),'bad',4500);
+  }
+  voiceJoined=true;voiceMuted=false;voiceDeafened=false;voiceSpeakingNow=false;
+  startVoiceVad(voiceStream);
+  S({t:'voice_join',muted:false});
+  renderVoiceBar();
+  syncVoicePeers();
+  toast('Đã vào cuộc gọi thoại nhóm','ok',2000);
+}
+
+function leaveVoiceCall(silent=false){
+  if(!voiceJoined&&!voicePeers.size)return;
+  voiceJoined=false;voiceSpeakingNow=false;
+  if(voiceVadTimer){clearInterval(voiceVadTimer);voiceVadTimer=0}
+  if(voiceAudioCtx){try{voiceAudioCtx.close()}catch{}voiceAudioCtx=null}
+  if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null}
+  for(const [u,p] of voicePeers.entries()){
+    try{p.pc.close()}catch{}
+    if(p.audioEl)p.audioEl.remove();
+  }
+  voicePeers.clear();
+  if(sttRec&&sttListening){try{sttRec.stop()}catch{}sttListening=false}
+  if(!silent&&ws&&ws.readyState===1)try{ws.send(JSON.stringify({t:'voice_leave'}))}catch{}
+  renderVoiceBar();
+}
+
+function toggleVoiceMute(){
+  if(!voiceStream)return;
+  voiceMuted=!voiceMuted;
+  voiceStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
+  if(voiceMuted)voiceSpeakingNow=false;
+  S({t:'voice_state',muted:voiceMuted,speaking:false});
+  renderVoiceBar();
+}
+
+function toggleVoiceDeafen(){
+  voiceDeafened=!voiceDeafened;
+  for(const p of voicePeers.values())if(p.audioEl)p.audioEl.muted=voiceDeafened;
+  renderVoiceBar();
+}
+
+function startVoiceVad(stream){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    voiceAudioCtx=new AC();
+    const src=voiceAudioCtx.createMediaStreamSource(stream);
+    const an=voiceAudioCtx.createAnalyser();an.fftSize=512;
+    src.connect(an);
+    const data=new Uint8Array(an.frequencyBinCount);
+    voiceVadTimer=setInterval(()=>{
+      if(!voiceJoined||voiceMuted){
+        if(voiceSpeakingNow){voiceSpeakingNow=false;if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'voice_state',speaking:false}))}
+        return;
+      }
+      an.getByteFrequencyData(data);
+      let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+      const avg=sum/data.length;
+      const spk=avg>18;
+      if(spk!==voiceSpeakingNow){
+        voiceSpeakingNow=spk;
+        if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'voice_state',speaking:spk}));
+      }
+    },160);
+  }catch{}
+}
+
+function createVoicePeer(peerName,initiator){
+  if(voicePeers.has(peerName))return voicePeers.get(peerName);
+  const pc=new RTCPeerConnection(RTC_CFG);
+  const audioEl=document.createElement('audio');audioEl.autoplay=true;audioEl.playsInline=true;audioEl.muted=voiceDeafened;
+  document.body.appendChild(audioEl);
+  const entry={pc,audioEl};
+  voicePeers.set(peerName,entry);
+  if(voiceStream)voiceStream.getTracks().forEach(tr=>pc.addTrack(tr,voiceStream));
+  pc.ontrack=ev=>{if(ev.streams&&ev.streams[0])audioEl.srcObject=ev.streams[0]};
+  pc.onicecandidate=ev=>{if(ev.candidate&&ws&&ws.readyState===1)ws.send(JSON.stringify({t:'voice_signal',to:peerName,data:{ice:ev.candidate}}))};
+  pc.onconnectionstatechange=()=>{
+    if(['failed','closed'].includes(pc.connectionState)){
+      try{pc.close()}catch{}audioEl.remove();voicePeers.delete(peerName);
+    }
+  };
+  if(initiator){
+    pc.createOffer().then(off=>pc.setLocalDescription(off)).then(()=>{
+      if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'voice_signal',to:peerName,data:{sdp:pc.localDescription}}));
+    }).catch(()=>{});
+  }
+  return entry;
+}
+
+function syncVoicePeers(){
+  if(!voiceJoined)return;
+  const activeSet=new Set((voiceMembers||[]).map(v=>v.user));
+  for(const [u,p] of [...voicePeers.entries()]){
+    if(!activeSet.has(u)){try{p.pc.close()}catch{}p.audioEl.remove();voicePeers.delete(u)}
+  }
+  for(const u of activeSet){
+    if(u===me||voicePeers.has(u))continue;
+    if(me<u)createVoicePeer(u,true);
+  }
+}
+
+async function onVoiceSignal(from,data){
+  if(!voiceJoined||!from||from===me||!data)return;
+  const entry=createVoicePeer(from,false);
+  const pc=entry.pc;
+  try{
+    if(data.sdp){
+      await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      if(data.sdp.type==='offer'){
+        const ans=await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'voice_signal',to:from,data:{sdp:pc.localDescription}}));
+      }
+    }else if(data.ice){
+      await pc.addIceCandidate(new RTCIceCandidate(data.ice));
+    }
+  }catch{}
+}
+
+function toggleVoiceStt(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return toast('Trình duyệt này chưa hỗ trợ nhận diện giọng nói (dùng Chrome/Edge sẽ hỗ trợ tốt nhất)','bad',4000);
+  if(sttListening&&sttRec){sttRec.stop();sttListening=false;renderVoiceBar();return}
+  sttRec=new SR();sttRec.lang='vi-VN';sttRec.interimResults=false;sttRec.maxAlternatives=1;
+  sttListening=true;renderVoiceBar();
+  sttRec.onresult=e=>{
+    const txt=(e.results[0]&&e.results[0][0]&&e.results[0][0].transcript||'').trim();
+    if(txt){const ta=$('msg');ta.value=(ta.value?ta.value+' ':'')+txt;ta.focus();toast('Đã chuyển giọng nói thành chữ vào khung nhắn','ok',2200)}
+  };
+  sttRec.onerror=e=>{toast('Lỗi nhận diện giọng nói: '+e.error,'bad',2500)};
+  sttRec.onend=()=>{sttListening=false;renderVoiceBar()};
+  try{sttRec.start()}catch{sttListening=false;renderVoiceBar()}
+}
+
+if($('callBtn'))on('callBtn',()=>{if(voiceJoined)leaveVoiceCall(false);else joinVoiceCall()});
 on('officeBtn',()=>{if(officeOpen)closeOfficeWin();else openOfficeWin()});
 on('officeHintOpen',openOfficeWin);on('officeHintClose',hideOfficeHint);
 on('officeCloseBtn',closeOfficeWin);
@@ -3428,7 +3759,7 @@ on('msg',e=>{
   const txt=dt.getData('text/plain');
   if(!txt)return;
   const ns=nonSpaceLen(txt);
-  if(ns>150){
+  if(ns>500){
     e.preventDefault();
     if(pendingPasted.length>=3)return toast('Tối đa 3 khung dán văn bản mỗi tin nhắn','bad');
     let clean=txt;

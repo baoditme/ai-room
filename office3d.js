@@ -943,6 +943,256 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
   // ---- Render Loop ----
   let running = false, rafId = 0, lastT = performance.now(), ps5Frame = 0;
 
+
+  // ---- PLAY MODE (3D WALKABLE AVATAR) + MULTIPLAYER PLAYERS + VOICE SPEAKING HALO ----
+  let playMode = false, myPlayerName = 'Bạn', myPlayer = null, nearAgentName = '';
+  const remotePlayers = new Map();
+  const voiceSpeakingMap = new Map(); // username -> { muted, speaking }
+  const keysDown = new Set();
+  let joyVec = { x: 0, z: 0 }, lastPosEmit = 0, lastWasWalking = false;
+
+  // Dynamic Floating Joystick (left half of screen) & Proximity Prompt UI
+  const stageParent = container.parentElement || container;
+  const joyZone = document.createElement('div');
+  joyZone.style.cssText = 'position:absolute;left:0;top:52px;width:48%;bottom:0;z-index:8;display:none;touch-action:none;user-select:none';
+  const joyCue = document.createElement('div');
+  joyCue.style.cssText = 'position:absolute;left:16px;bottom:16px;font-size:11px;color:rgba(233,213,255,.7);background:rgba(15,10,32,.55);border:1px dashed rgba(167,139,250,.4);padding:4px 9px;border-radius:99px;pointer-events:none;transition:opacity .2s';
+  joyCue.textContent = 'Chạm & kéo vùng trái để đi';
+  joyZone.appendChild(joyCue);
+  const joyWrap = document.createElement('div');
+  joyWrap.style.cssText = 'position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:rgba(15,10,32,.52);border:1.5px solid rgba(167,139,250,.58);pointer-events:none;display:none;backdrop-filter:blur(4px);box-shadow:0 6px 20px rgba(0,0,0,.35)';
+  const joyKnob = document.createElement('div');
+  joyKnob.style.cssText = 'position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#38bdf8);box-shadow:0 4px 12px rgba(0,0,0,.45);pointer-events:none';
+  joyWrap.appendChild(joyKnob);
+  joyZone.appendChild(joyWrap);
+  stageParent.appendChild(joyZone);
+
+  const playHint = document.createElement('div');
+  playHint.style.cssText = 'position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:11;display:none;background:rgba(15,10,32,.88);border:1px solid rgba(124,92,255,.55);color:#e9d5ff;font-size:11.5px;padding:5px 11px;border-radius:99px;pointer-events:auto;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+  playHint.onclick = () => { if (nearAgentName && callbacks.onInteractAgent) callbacks.onInteractAgent(nearAgentName); };
+  stageParent.appendChild(playHint);
+
+  let joyActive = false, joyPid = null, joyOriginX = 0, joyOriginY = 0;
+  const JOY_MAX_R = 42;
+  const updateJoy = (cx, cy) => {
+    const zr = joyZone.getBoundingClientRect();
+    let dx = cx - joyOriginX, dy = cy - joyOriginY;
+    const len = Math.hypot(dx, dy);
+    if (len > JOY_MAX_R) {
+      dx = (dx / len) * JOY_MAX_R; dy = (dy / len) * JOY_MAX_R;
+    }
+    joyKnob.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px)`;
+    joyVec.x = len > 5 ? dx / JOY_MAX_R : 0;
+    joyVec.z = len > 5 ? dy / JOY_MAX_R : 0;
+  };
+  joyZone.addEventListener('pointerdown', e => {
+    if (!playMode) return;
+    e.stopPropagation();
+    joyActive = true; joyPid = e.pointerId;
+    joyOriginX = e.clientX; joyOriginY = e.clientY;
+    const zr = joyZone.getBoundingClientRect();
+    joyWrap.style.left = (joyOriginX - zr.left) + 'px';
+    joyWrap.style.top = (joyOriginY - zr.top) + 'px';
+    joyWrap.style.display = 'block';
+    joyCue.style.opacity = '0';
+    joyKnob.style.transform = 'translate(0,0)';
+    joyZone.setPointerCapture(e.pointerId);
+  });
+  joyZone.addEventListener('pointermove', e => {
+    if (joyActive && e.pointerId === joyPid) { e.stopPropagation(); updateJoy(e.clientX, e.clientY); }
+  });
+  const endJoy = e => {
+    if (!joyActive || (e.pointerId != null && e.pointerId !== joyPid)) return;
+    joyActive = false; joyPid = null; joyVec.x = 0; joyVec.z = 0;
+    joyKnob.style.transform = 'translate(0,0)';
+    joyWrap.style.display = 'none';
+  };
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+
+  // ---- SOLID WALL & FURNITURE COLLISION (sliding AABB, leaves Meeting Room doorway open!) ----
+  const PLAYER_R = 0.36;
+  function getColliders() {
+    const boxes = [];
+    // Meeting Room glass walls (doorway at x=2.6, z in [-3.0, -1.5] stays open!)
+    boxes.push({ minX: meetDims.minX - 0.12, maxX: meetDims.maxX + 0.12, minZ: meetDims.maxZ - 0.12, maxZ: meetDims.maxZ + 0.12 }); // Front glass wall
+    boxes.push({ minX: meetDims.minX - 0.12, maxX: meetDims.minX + 0.12, minZ: meetDims.minZ, maxZ: -3.02 }); // Left-back glass wall
+    boxes.push({ minX: meetDims.minX - 0.12, maxX: meetDims.minX + 0.12, minZ: -1.48, maxZ: meetDims.maxZ + 0.12 }); // Left-front glass wall
+    // Meeting table inside meeting room
+    const mcx = (meetDims.minX + meetDims.maxX) / 2, mcz = (meetDims.minZ + meetDims.maxZ) / 2;
+    const tblW = Math.max(2.4, (meetDims.maxX - meetDims.minX) - 2.6);
+    boxes.push({ minX: mcx - tblW / 2, maxX: mcx + tblW / 2, minZ: mcz - 1.15, maxZ: mcz + 1.15 });
+    // Workstations (live positions so moved desks collide properly!)
+    for (const d of desks) {
+      if (d.dropY > 0.6) continue;
+      const hw = d.isDirector ? 1.28 : 0.86, hd = d.isDirector ? 0.54 : 0.42;
+      const px = d.group.position.x, pz = d.group.position.z;
+      boxes.push({ minX: px - hw, maxX: px + hw, minZ: pz - hd, maxZ: pz + hd });
+    }
+    // Coffee bar, PS5 sofa/TV, Chess, Cards, Server rack, Bookshelf
+    if (typeof coffeeG !== 'undefined') boxes.push({ minX: coffeeG.position.x - 1.3, maxX: coffeeG.position.x + 1.3, minZ: coffeeG.position.z - 0.45, maxZ: coffeeG.position.z + 0.45 });
+    if (typeof chessG !== 'undefined') boxes.push({ minX: chessG.position.x - 0.52, maxX: chessG.position.x + 0.52, minZ: chessG.position.z - 0.52, maxZ: chessG.position.z + 0.52 });
+    if (typeof cardG !== 'undefined') boxes.push({ minX: cardG.position.x - 0.68, maxX: cardG.position.x + 0.68, minZ: cardG.position.z - 0.68, maxZ: cardG.position.z + 0.68 });
+    if (typeof ps5G !== 'undefined') {
+      boxes.push({ minX: ps5G.position.x - 1.35, maxX: ps5G.position.x + 1.35, minZ: ps5G.position.z - 1.15, maxZ: ps5G.position.z - 0.45 });
+      boxes.push({ minX: ps5G.position.x - 1.0, maxX: ps5G.position.x + 1.0, minZ: ps5G.position.z + 0.75, maxZ: ps5G.position.z + 1.35 });
+    }
+    if (typeof srvG !== 'undefined') boxes.push({ minX: srvG.position.x - 0.45, maxX: srvG.position.x + 0.45, minZ: srvG.position.z - 0.55, maxZ: srvG.position.z + 0.55 });
+    if (typeof shelfG !== 'undefined') boxes.push({ minX: shelfG.position.x - 0.32, maxX: shelfG.position.x + 0.32, minZ: shelfG.position.z - 0.72, maxZ: shelfG.position.z + 0.72 });
+    return boxes;
+  }
+  function hitsAny(x, z, boxes) {
+    if (x < roomDims.minX + 0.55 || x > roomDims.maxX - 0.55 || z < roomDims.minZ + 0.55 || z > roomDims.maxZ - 0.55) return true;
+    for (let i = 0; i < boxes.length; i++) {
+      const b = boxes[i];
+      if (x + PLAYER_R > b.minX && x - PLAYER_R < b.maxX && z + PLAYER_R > b.minZ && z - PLAYER_R < b.maxZ) return true;
+    }
+    return false;
+  }
+  function resolvePlayerMove(ox, oz, tx, tz) {
+    const boxes = getColliders();
+    let rx = THREE.MathUtils.clamp(tx, roomDims.minX + 0.55, roomDims.maxX - 0.55);
+    let rz = THREE.MathUtils.clamp(tz, roomDims.minZ + 0.55, roomDims.maxZ - 0.55);
+    if (!hitsAny(rx, rz, boxes)) return { x: rx, z: rz };
+    // Smooth wall-sliding: try X alone, then Z alone
+    if (!hitsAny(rx, oz, boxes)) return { x: rx, z: oz };
+    if (!hitsAny(ox, rz, boxes)) return { x: ox, z: rz };
+    return { x: ox, z: oz };
+  }
+
+  const onKeyDown = e => {
+    if (!playMode || !running) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+    const k = e.key.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+      keysDown.add(k); e.preventDefault();
+    } else if (k === 'e' && nearAgentName && callbacks.onInteractAgent) {
+      e.preventDefault(); callbacks.onInteractAgent(nearAgentName);
+    }
+  };
+  const onKeyUp = e => { keysDown.delete(e.key.toLowerCase()); };
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  function buildHumanPlayer(name, isMe) {
+    const pal = PALETTE[hashIdx(name) % PALETTE.length];
+    const root = new THREE.Group();
+    const shirtCol = isMe ? 0x10b981 : pal.shirt;
+    const accentCol = isMe ? 0x34d399 : 0x38bdf8;
+    const body = new THREE.Group(); root.add(body);
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+    const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), legMat); lLeg.position.set(-0.11, 0.28, 0); body.add(lLeg);
+    const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), legMat); rLeg.position.set(0.11, 0.28, 0); body.add(rLeg);
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, 0.26), new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.5 }));
+    torso.position.set(0, 0.85, 0); torso.castShadow = true; body.add(torso);
+    const armMat = new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.55 });
+    const lArm = new THREE.Group(); lArm.position.set(-0.30, 1.08, 0);
+    lArm.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), armMat).translateY(-0.2)); body.add(lArm);
+    const rArm = new THREE.Group(); rArm.position.set(0.30, 1.08, 0);
+    rArm.add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.48, 0.13), armMat).translateY(-0.2)); body.add(rArm);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), new THREE.MeshStandardMaterial({ color: pal.skin, roughness: 0.6 }));
+    head.position.set(0, 1.36, 0); head.castShadow = true; body.add(head);
+    // Stylish headphones / cap
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.4 }));
+    band.position.set(0, 1.41, 0); body.add(band);
+    [-0.21, 0.21].forEach(ex => {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 10), new THREE.MeshStandardMaterial({ color: accentCol, emissive: accentCol, emissiveIntensity: 0.35 }));
+      cup.rotation.z = Math.PI / 2; cup.position.set(ex, 1.36, 0); body.add(cup);
+    });
+    // Glowing foot ring
+    const footRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.46, 24), new THREE.MeshBasicMaterial({ color: accentCol, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    footRing.rotation.x = -Math.PI / 2; footRing.position.y = 0.03; root.add(footRing);
+    // Green Voice Speaking Halo (hidden unless speaking in Call)
+    const speakHalo = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.38, 24), new THREE.MeshBasicMaterial({ color: 0x22c55e, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
+    speakHalo.rotation.x = -Math.PI / 2; speakHalo.position.y = 1.72; speakHalo.visible = false; root.add(speakHalo);
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'o3d-lbl';
+    labelEl.innerHTML = `<div class="o3d-tag" style="border-color:${isMe ? 'rgba(52,211,153,.75)' : 'rgba(56,189,248,.65)'};background:rgba(10,18,34,.9)"><span class="o3d-dot" style="background:${isMe ? '#10b981' : '#38bdf8'}"></span><b>${name.replace(/[<>&]/g, '')}${isMe ? ' (Bạn)' : ''}</b><span class="o3d-vst" style="color:#4ade80;display:none"> · Call</span></div>`;
+    labelsLayer.appendChild(labelEl);
+    scene.add(root);
+    return {
+      name, isMe, root, lLeg, rLeg, lArm, rArm, speakHalo, footRing, labelEl,
+      vstEl: labelEl.querySelector('.o3d-vst'),
+      tx: 0, tz: 3.5, tyaw: 0, walking: false, animT: 0
+    };
+  }
+
+  function destroyPlayer(p) {
+    if (!p) return;
+    scene.remove(p.root);
+    if (p.labelEl && p.labelEl.parentNode) p.labelEl.remove();
+  }
+
+  function setPlayMode(on, name) {
+    const next = !!on;
+    if (name) myPlayerName = String(name).slice(0, 24);
+    if (next === playMode) return;
+    playMode = next;
+    keysDown.clear(); joyVec.x = 0; joyVec.z = 0; joyKnob.style.transform = 'translate(0,0)';
+    joyZone.style.display = playMode ? 'block' : 'none'; joyWrap.style.display = 'none'; joyCue.style.opacity = '1';
+    if (playMode) {
+      if (editMode) setEditMode(false);
+      if (!myPlayer) {
+        myPlayer = buildHumanPlayer(myPlayerName, true);
+        myPlayer.root.position.set(0, 0, Math.min(roomDims.maxZ - 2.0, 3.8));
+      }
+      // Position camera comfortably behind player
+      controls.target.set(myPlayer.root.position.x, 1.15, myPlayer.root.position.z);
+      camera.position.set(myPlayer.root.position.x, 4.6, myPlayer.root.position.z + 5.8);
+      controls.update();
+      if (callbacks.onPlayerMove) callbacks.onPlayerMove({ x: myPlayer.root.position.x, z: myPlayer.root.position.z, yaw: myPlayer.root.rotation.y, walking: false, playing: true });
+    } else {
+      playHint.style.display = 'none'; nearAgentName = '';
+      if (myPlayer) { destroyPlayer(myPlayer); myPlayer = null; }
+      if (callbacks.onPlayerMove) callbacks.onPlayerMove({ playing: false });
+    }
+  }
+
+  function updateRemotePlayer(name, data) {
+    if (!name || (playMode && name === myPlayerName)) return;
+    let p = remotePlayers.get(name);
+    if (!p) {
+      p = buildHumanPlayer(name, false);
+      p.root.position.set(data.x || 0, 0, data.z || 0);
+      p.root.rotation.y = data.yaw || 0;
+      remotePlayers.set(name, p);
+    }
+    p.tx = Number(data.x) || 0;
+    p.tz = Number(data.z) || 0;
+    p.tyaw = Number(data.yaw) || 0;
+    p.walking = !!data.walking;
+  }
+
+  function removeRemotePlayer(name) {
+    const p = remotePlayers.get(name);
+    if (p) { destroyPlayer(p); remotePlayers.delete(name); }
+  }
+
+  function syncRemotePlayers(mapObj) {
+    const valid = new Set();
+    if (mapObj && typeof mapObj === 'object') {
+      for (const [u, d] of Object.entries(mapObj)) {
+        if (playMode && u === myPlayerName) continue;
+        valid.add(u);
+        updateRemotePlayer(u, d);
+      }
+    }
+    for (const u of [...remotePlayers.keys()]) {
+      if (!valid.has(u)) removeRemotePlayer(u);
+    }
+  }
+
+  function setVoiceSpeaking(voiceList) {
+    voiceSpeakingMap.clear();
+    if (Array.isArray(voiceList)) {
+      for (const v of voiceList) {
+        if (v && v.user) voiceSpeakingMap.set(v.user, { muted: !!v.muted, speaking: !!v.speaking });
+      }
+    }
+  }
+
   function step() {
     if (!running) return;
     rafId = requestAnimationFrame(step);
@@ -1077,6 +1327,100 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
       ps5TvTex.needsUpdate = true;
     }
 
+    // Update Local Playable Avatar
+    if (playMode && myPlayer) {
+      let ix = joyVec.x, iz = joyVec.z;
+      if (keysDown.has('w') || keysDown.has('arrowup')) iz -= 1;
+      if (keysDown.has('s') || keysDown.has('arrowdown')) iz += 1;
+      if (keysDown.has('a') || keysDown.has('arrowleft')) ix -= 1;
+      if (keysDown.has('d') || keysDown.has('arrowright')) ix += 1;
+      const ilen = Math.hypot(ix, iz);
+      const isWalking = ilen > 0.05;
+      if (isWalking) {
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        const move = new THREE.Vector3().addScaledVector(right, ix / Math.max(1, ilen)).addScaledVector(fwd, -iz / Math.max(1, ilen));
+        const spd = 4.2 * Math.min(1, ilen) * dt;
+        const resPos = resolvePlayerMove(myPlayer.root.position.x, myPlayer.root.position.z, myPlayer.root.position.x + move.x * spd, myPlayer.root.position.z + move.z * spd);
+        const nx = resPos.x, nz = resPos.z;
+        const dx = nx - myPlayer.root.position.x, dz = nz - myPlayer.root.position.z;
+        myPlayer.root.position.x = nx; myPlayer.root.position.z = nz;
+        camera.position.x += dx; camera.position.z += dz;
+        controls.target.x += dx; controls.target.z += dz;
+        const targetYaw = Math.atan2(move.x, move.z);
+        let diff = targetYaw - myPlayer.root.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        myPlayer.root.rotation.y += diff * Math.min(1, dt * 12);
+        myPlayer.animT += dt * 9.5;
+        const sw = Math.sin(myPlayer.animT) * 0.65;
+        myPlayer.lLeg.rotation.x = sw; myPlayer.rLeg.rotation.x = -sw;
+        myPlayer.lArm.rotation.x = -sw * 0.7; myPlayer.rArm.rotation.x = sw * 0.7;
+      } else {
+        myPlayer.lLeg.rotation.x *= 0.82; myPlayer.rLeg.rotation.x *= 0.82;
+        myPlayer.lArm.rotation.x *= 0.82; myPlayer.rArm.rotation.x *= 0.82;
+      }
+      // Keep controls target gently anchored to player
+      const tx = myPlayer.root.position.x, tz = myPlayer.root.position.z;
+      controls.target.x = THREE.MathUtils.lerp(controls.target.x, tx, Math.min(1, dt * 8));
+      controls.target.z = THREE.MathUtils.lerp(controls.target.z, tz, Math.min(1, dt * 8));
+      controls.target.y = THREE.MathUtils.lerp(controls.target.y, 1.15, Math.min(1, dt * 8));
+
+      // Emit position to multiplayer room (~10Hz)
+      if (callbacks.onPlayerMove && (now - lastPosEmit > 95) && (isWalking || lastWasWalking)) {
+        lastPosEmit = now; lastWasWalking = isWalking;
+        callbacks.onPlayerMove({ x: +tx.toFixed(2), z: +tz.toFixed(2), yaw: +myPlayer.root.rotation.y.toFixed(2), walking: isWalking, playing: true });
+      }
+
+      // Check proximity to nearest AI for quick @mention interaction
+      let bestAg = '', bestD = 2.75;
+      for (const ag of agents.values()) {
+        const d = Math.hypot(ag.root.position.x - tx, ag.root.position.z - tz);
+        if (d < bestD) { bestD = d; bestAg = ag.name; }
+      }
+      if (bestAg !== nearAgentName) {
+        nearAgentName = bestAg;
+        if (nearAgentName) {
+          playHint.textContent = `[E] Nhắn nhanh @${nearAgentName}`;
+          playHint.style.display = 'block';
+        } else {
+          playHint.style.display = 'none';
+        }
+      }
+    }
+
+    // Update Remote Multiplayer Avatars & Voice Speaking Halos
+    const allHumans = [];
+    if (myPlayer) allHumans.push(myPlayer);
+    for (const p of remotePlayers.values()) {
+      p.root.position.x = THREE.MathUtils.lerp(p.root.position.x, p.tx, Math.min(1, dt * 10));
+      p.root.position.z = THREE.MathUtils.lerp(p.root.position.z, p.tz, Math.min(1, dt * 10));
+      let diff = p.tyaw - p.root.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      p.root.rotation.y += diff * Math.min(1, dt * 10);
+      if (p.walking) {
+        p.animT += dt * 9.5;
+        const sw = Math.sin(p.animT) * 0.65;
+        p.lLeg.rotation.x = sw; p.rLeg.rotation.x = -sw;
+        p.lArm.rotation.x = -sw * 0.7; p.rArm.rotation.x = sw * 0.7;
+      } else {
+        p.lLeg.rotation.x *= 0.82; p.rLeg.rotation.x *= 0.82;
+        p.lArm.rotation.x *= 0.82; p.rArm.rotation.x *= 0.82;
+      }
+      allHumans.push(p);
+    }
+    for (const p of allHumans) {
+      const vs = voiceSpeakingMap.get(p.name);
+      const inCall = !!vs, spk = !!(vs && vs.speaking && !vs.muted);
+      p.vstEl.style.display = inCall ? 'inline' : 'none';
+      p.vstEl.textContent = spk ? ' · Đang nói' : (vs && vs.muted ? ' · Tắt mic' : ' · Call');
+      p.vstEl.style.color = spk ? '#4ade80' : (vs && vs.muted ? '#f87171' : '#93c5fd');
+      p.speakHalo.visible = spk;
+      if (spk) { const scH = 1 + Math.sin(now * 0.014) * 0.18; p.speakHalo.scale.set(scH, scH, 1); }
+    }
+
     controls.update();
     renderer.render(scene, camera);
 
@@ -1089,6 +1433,11 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
       v.copy(ag.root.position); v.y += ag.sit ? 1.72 : 1.98; v.project(camera);
       if (v.z > 1) ag.labelEl.style.opacity = '0';
       else { ag.labelEl.style.opacity = '1'; ag.labelEl.style.transform = `translate(-50%,-100%) translate(${(v.x * hw + hw).toFixed(1)}px,${(-v.y * hh + hh).toFixed(1)}px) scale(${sc})`; }
+    }
+    for (const p of allHumans) {
+      v.copy(p.root.position); v.y += 2.02; v.project(camera);
+      if (v.z > 1) p.labelEl.style.opacity = '0';
+      else { p.labelEl.style.opacity = '1'; p.labelEl.style.transform = `translate(-50%,-100%) translate(${(v.x * hw + hw).toFixed(1)}px,${(-v.y * hh + hh).toFixed(1)}px)`; }
     }
     if (editMode && selectedMovable) {
       v.copy(selectedMovable.group.position); v.y += 1.65; v.project(camera);
@@ -1115,6 +1464,6 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
   return {
     start() { if (!running) { running = true; lastT = performance.now(); resize(); step(); } },
     stop() { running = false; if (rafId) cancelAnimationFrame(rafId); },
-    resize, zoomBy, syncState, notifyChat, setEditMode
+    resize, zoomBy, syncState, notifyChat, setEditMode, setPlayMode, updateRemotePlayer, removeRemotePlayer, syncRemotePlayers, setVoiceSpeaking, isPlayMode: () => playMode
   };
 }
