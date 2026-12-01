@@ -1318,7 +1318,7 @@ window.addEventListener('message',async e=>{
 });
 
 /* ================= Popovers (Mail, Invites, Share, Friends) ================= */
-let popKind='';
+let popKind='',popWsPath='';
 function closePop(){popKind='';$('popHost').innerHTML=''}
 function openPop(kind){
   if(popKind===kind)return closePop();
@@ -1383,11 +1383,16 @@ async function renderPop(){
     on('zsCopyJson',()=>copy($('zsJsonPre').textContent,'Đã copy JSON ZeroScript!'));
     on('zsChkBtn',async()=>{zsCfg.url=$('zsUrlIn').value.trim()||'ws://127.0.0.1:17613';saveZs();await checkZeroScriptBridge(false)});
     on('zsToggleBtn',()=>{zsCfg.url=$('zsUrlIn').value.trim()||'ws://127.0.0.1:17613';saveZs();toggleZeroScript()});
+  }else if(popKind==='workspace'){
+    const cur=popWsPath;
+    el.innerHTML=`<h3>${ico('folder',16)} Workspace phòng</h3><p class="sub">Duyệt thư mục, xem nội dung file và tải toàn bộ dưới dạng ZIP.</p><div class="row" style="gap:6px;margin-bottom:8px"><button class="btn g xs" id="wsUpBtn" type="button" ${cur?'':'disabled'}>← Lên</button><button class="btn g xs" id="wsRefreshBtn" type="button">Làm mới</button><button class="btn xs" data-act="exportWs" type="button">Tải ZIP</button></div><div class="note" style="font-size:11px">/${esc(cur)} · Đang tải…</div><div id="wsTree" class="stack" style="gap:5px"></div><div id="wsPreview"></div>`;
+    const loadWs=async()=>{const tree=$('wsTree');if(!tree)return;tree.innerHTML='<div class="mut">Đang tải Workspace…</div>';const r=await api('/api/ws',{room,action:'list',path:cur});if(!r.ok){tree.innerHTML=`<div class="note bad">${esc(r.err||'Không tải được Workspace')}</div>`;return;}const prefix=cur?cur+'/':'';const direct=new Map();for(const e of (r.entries||[])){if(!e.path.startsWith(prefix))continue;const rest=e.path.slice(prefix.length);if(!rest)continue;const seg=rest.split('/')[0];if(!seg)continue;const full=prefix+seg;if(rest.includes('/')){if(!direct.has(full))direct.set(full,{path:full,dir:true});}else direct.set(full,{...e,path:full});}const items=[...direct.values()].sort((a,b)=>Number(b.dir)-Number(a.dir)||a.path.localeCompare(b.path));const stats=`${r.files||0} file · ${fmtBytes(r.bytes||0)} · tối đa ${r.limits?.files||300} file / ${fmtBytes(r.limits?.bytes||31457280)}`;el.querySelector('.note').textContent='/'+cur+' · '+stats;tree.innerHTML=items.length?items.map(e=>`<div class="item" style="gap:7px;padding:7px 8px"><span>${e.dir?'📁':'📄'}</span><button class="link t" style="text-align:left;overflow-wrap:anywhere" data-act="${e.dir?'wsFolder':'wsOpenFile'}" data-path="${esc(e.path)}" type="button">${esc(e.path.split('/').pop())}</button><small class="mut">${e.dir?'Thư mục':fmtBytes(e.size||0)}</small>${canRoom('edit')?`<button class="btn d xs" data-act="wsDelete" data-path="${esc(e.path)}" type="button" title="Xóa">${ico('trash',12)}</button>`:''}</div>`).join(''):'<div class="empty">Workspace đang trống.</div>';if(r.truncated)tree.insertAdjacentHTML('beforeend','<div class="mut">Danh sách quá dài, hãy mở từng thư mục con.</div>');};
+    on('wsUpBtn',()=>{popWsPath=popWsPath.split('/').slice(0,-1).join('/');renderPop()});on('wsRefreshBtn',loadWs);await loadWs();
   }else if(popKind==='share'){
     const link=hub+'/#room='+room;
     el.innerHTML=`<h3>Chia sẻ &amp; Phòng</h3><p class="sub">Gửi mã hoặc mời bạn bè (chỉ chủ phòng mời mới bỏ qua mật khẩu phòng).</p>
       <div class="big">${esc(room)}</div>
-      <div class="row"><button class="btn sm grow" data-act="copyText" data-t="${esc(room)}" type="button">Copy mã</button><button class="btn g sm grow" data-act="copyText" data-t="${esc(link)}" type="button">Copy link</button><button class="btn g sm" data-act="exportRoom" type="button" title="Tải lịch sử + toàn bộ file ra ZIP">${ico('archive',13)} ZIP</button><button class="btn g sm" data-act="exportWs" type="button" title="Tải thư mục Workspace chung của AI (ZIP)">${ico('archive',13)} Workspace</button></div>
+      <div class="row"><button class="btn sm grow" data-act="copyText" data-t="${esc(room)}" type="button">Copy mã</button><button class="btn g sm grow" data-act="copyText" data-t="${esc(link)}" type="button">Copy link</button><button class="btn g sm" data-act="exportRoom" type="button" title="Tải lịch sử + toàn bộ file ra ZIP">${ico('archive',13)} ZIP</button><button class="btn g sm" data-act="openWorkspace" type="button" title="Xem file trong Workspace">${ico('folder',13)} Xem</button><button class="btn g sm" data-act="exportWs" type="button" title="Tải thư mục Workspace chung của AI (ZIP)">${ico('archive',13)} ZIP WS</button></div>
       <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><b style="font-size:12.5px">Mời bạn bè vào phòng</b><div id="shareFr" class="list" style="margin-top:6px"><div class="mut" style="font-size:12px">Đang tải bạn bè…</div></div></div>`+
       (canRoom('edit')?`<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px" class="stack">
         <b style="font-size:12.5px">Cài đặt phòng</b>
@@ -3368,6 +3373,10 @@ const act={
   newInvite:async()=>{const r=await api('/api/invite/create');if(r.err)return toast(r.err,'bad');drawInv(r.invites);toast('Đã tạo mã mời mới','ok',2000)},
   revoke:async d=>{const r=await api('/api/invite/revoke',{code:d.code});if(r.err)return toast(r.err,'bad');drawInv(r.invites)},
   delCurrent:()=>{const c=room;closePop();delRoom(c)},
+  openWorkspace:()=>{popWsPath='';openPop('workspace')},
+  wsFolder:d=>{popWsPath=d.path||'';renderPop()},
+  wsOpenFile:async d=>{const r=await api('/api/ws',{room,action:'read',path:d.path,limit:60000});const box=$('wsPreview');if(!box)return;if(!r.ok){box.innerHTML=`<div class="note bad">${esc(r.err||'Không đọc được file')}</div>`;return;}box.innerHTML=`<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:9px"><div class="row"><b style="font-size:12px;overflow-wrap:anywhere">${esc(r.path)}</b><button class="btn g xs" data-act="copyText" data-t="${esc(r.text).replace(/&quot;/g,'&amp;')}" type="button">Copy</button></div><small class="mut">${fmtBytes(r.size)} · ${r.totalChars} ký tự</small><pre class="zs-pre" style="max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.text)}${r.totalChars>r.text.length?'\n… nội dung còn lại bị lược bớt':''}</pre></div>`;},
+  wsDelete:async d=>{if(!confirm('Xóa '+d.path+' khỏi Workspace?'))return;const r=await api('/api/ws',{room,action:'delete',path:d.path});if(r.err)return toast(r.err,'bad');toast('Đã xóa '+d.path,'ok');renderPop()},
   exportWs:()=>{window.open(`${hub}/api/ws/download?room=${encodeURIComponent(room)}&token=${encodeURIComponent(tok)}`,'_blank')},
   exportRoom:()=>{window.open(`${hub}/api/rooms/export?room=${encodeURIComponent(room)}&token=${encodeURIComponent(tok)}`,'_blank')},
   mention:d=>mention(d.n),pickMention:d=>pickMention(+d.i),pickSlash:d=>pickSlash(+d.i),
