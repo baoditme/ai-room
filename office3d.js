@@ -61,7 +61,21 @@ function createChessBoardTexture() {
   return tex;
 }
 
+const O3D_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const O3D_SVG = {
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  move: '<polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>',
+  x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'
+};
+
+function o3dIcon(name, size = 14) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;flex:none;vertical-align:middle">${O3D_SVG[name] || ''}</svg>`;
+}
+
 export function createOffice3D(container, labelsLayer, callbacks = {}) {
+  const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x110c24); // Nền tím đêm sang trọng
 
@@ -671,17 +685,35 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
 
   const editPop = document.createElement('div');
   editPop.className = 'o3d-edit-pop hide';
+  if (!prefersReducedMotion) {
+    editPop.style.transition = `opacity 150ms ${O3D_EASE}, transform 150ms ${O3D_EASE}`;
+  }
   labelsLayer.appendChild(editPop);
 
   function renderEditPop() {
     if (!editMode || !selectedMovable) { editPop.classList.add('hide'); moveGizmo.visible = false; return; }
+    const wasHidden = editPop.classList.contains('hide');
     editPop.classList.remove('hide');
     moveGizmo.visible = moveActive;
+    const ebStyle = `display:inline-flex;align-items:center;justify-content:center;gap:4px;transition:transform 150ms ${O3D_EASE},opacity 150ms ${O3D_EASE}`;
     if (moveActive) {
       moveGizmo.position.set(selectedMovable.group.position.x, 0, selectedMovable.group.position.z);
-      editPop.innerHTML = `<span style="font-size:11px;color:#fde047;font-weight:700">Giữ & kéo bàn</span><button class="o3d-eb ok" data-ea="ok" type="button">✓ OK</button><button class="o3d-eb no" data-ea="cancel" type="button">Hủy</button>`;
+      editPop.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#f1f5f9;font-weight:600;padding:0 4px"><span style="display:inline-flex;color:#22d3ee">${o3dIcon('move', 14)}</span><span>Giữ &amp; kéo bàn</span></span><button class="o3d-eb ok" data-ea="ok" type="button" aria-label="Xác nhận vị trí" style="${ebStyle}">${o3dIcon('check', 14)}<span>OK</span></button><button class="o3d-eb no" data-ea="cancel" type="button" aria-label="Hủy di chuyển" style="${ebStyle}">${o3dIcon('x', 14)}<span>Hủy</span></button>`;
     } else {
-      editPop.innerHTML = `<button class="o3d-eb mv" data-ea="move" type="button" title="Di chuyển">✥</button><button class="o3d-eb no" data-ea="close" type="button" title="Hủy chọn">✕</button>`;
+      editPop.innerHTML = `<button class="o3d-eb mv" data-ea="move" type="button" title="Di chuyển" aria-label="Di chuyển" style="${ebStyle}">${o3dIcon('move', 14)}</button><button class="o3d-eb no" data-ea="close" type="button" title="Hủy chọn" aria-label="Hủy chọn" style="${ebStyle}">${o3dIcon('x', 14)}</button>`;
+    }
+    if (wasHidden && !prefersReducedMotion) {
+      editPop.style.opacity = '0';
+      editPop.style.transform = 'translate(-50%,-100%) translateY(4px) scale(0.97)';
+      requestAnimationFrame(() => {
+        if (!editPop.classList.contains('hide')) {
+          editPop.style.opacity = '1';
+          editPop.style.transform = 'translate(-50%,-100%) translateY(0) scale(1)';
+        }
+      });
+    } else {
+      editPop.style.opacity = '1';
+      editPop.style.transform = 'translate(-50%,-100%) translateY(0) scale(1)';
     }
   }
   editPop.addEventListener('click', e => {
@@ -745,7 +777,11 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
 
     const labelEl = document.createElement('div');
     labelEl.className = 'o3d-lbl';
-    labelEl.innerHTML = `<div class="o3d-bub hide"></div><div class="o3d-tag"><span class="o3d-dot" style="background:${pal.hex}"></span><b class="o3d-nm"></b><span class="o3d-st"></span></div>`;
+    labelEl.innerHTML = `<div class="o3d-bub hide"></div><div class="o3d-tag"><span class="o3d-dot" style="background:${pal.hex}"></span><b class="o3d-nm" style="display:inline-flex;align-items:center;gap:3px"></b><span class="o3d-st"></span></div>`;
+    const bubEl = labelEl.querySelector('.o3d-bub');
+    if (!prefersReducedMotion) {
+      bubEl.style.transition = `opacity 150ms ${O3D_EASE}, transform 150ms ${O3D_EASE}`;
+    }
     labelsLayer.appendChild(labelEl);
 
     const desk = allocateDeskFor(name, isDir);
@@ -753,11 +789,11 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
 
     const ag = {
       name, isDir, pal, root, body, crown, shirtM, leftArm, rightArm, leftLeg, rightLeg, pad, cardFan, cup, desk,
-      labelEl, bubEl: labelEl.querySelector('.o3d-bub'), nmEl: labelEl.querySelector('.o3d-nm'), stEl: labelEl.querySelector('.o3d-st'),
+      labelEl, bubEl, nmEl: labelEl.querySelector('.o3d-nm'), stEl: labelEl.querySelector('.o3d-st'),
       mode: 'desk_idle', targetPos: desk.seatPos.clone(), targetYaw: 0, nextMode: 'desk_idle',
       busy: false, hasTask: false, liveText: '', role: '', statusLabel: 'Rảnh',
       coffeeLevel: 0.9, cupInHand: false, timer: 25 + Math.random() * 20, sipTimer: 6 + Math.random() * 6,
-      bubTimer: 0, animT: Math.random() * 10, sit: true, recSlot: -1
+      bubTimer: 0, animT: Math.random() * 10, sit: true, recSlot: -1, _lastDir: null, _lastName: null
     };
     updateCupVisual(ag); agents.set(name, ag);
     return ag;
@@ -765,8 +801,23 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
 
   function showBubble(ag, text, sec = 4.2) {
     if (!text) return;
+    const wasHidden = ag.bubEl.classList.contains('hide');
     ag.bubEl.textContent = String(text).replace(/\s+/g, ' ').slice(0, 90);
-    ag.bubEl.classList.remove('hide'); ag.bubTimer = sec;
+    ag.bubEl.classList.remove('hide');
+    if (wasHidden && !prefersReducedMotion) {
+      ag.bubEl.style.opacity = '0';
+      ag.bubEl.style.transform = 'translateY(4px) scale(0.97)';
+      requestAnimationFrame(() => {
+        if (!ag.bubEl.classList.contains('hide')) {
+          ag.bubEl.style.opacity = '1';
+          ag.bubEl.style.transform = 'translateY(0) scale(1)';
+        }
+      });
+    } else {
+      ag.bubEl.style.opacity = '1';
+      ag.bubEl.style.transform = 'translateY(0) scale(1)';
+    }
+    ag.bubTimer = sec;
   }
   function moveAgentTo(ag, pos, yaw, nextMode, label) {
     ag.targetPos.copy(pos); ag.targetYaw = yaw; ag.nextMode = nextMode; ag.mode = 'walk'; ag.sit = false; ag.statusLabel = label || 'Đang nghỉ';
@@ -837,7 +888,18 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
       const monStatus = ag.mode === 'desk_work' ? (myTask ? `Đang làm #${myTask.id}` : 'Đang gõ…')
         : (ag.mode === 'meeting' ? 'Đang họp' : (ag.mode === 'desk_idle' ? 'Rảnh' : 'Đang nghỉ'));
       drawMonitor(ag.desk, n, ag.role, monStatus, ag.liveText);
-      ag.nmEl.textContent = (isDir ? '★ ' : '') + n;
+      if (ag._lastDir !== isDir || ag._lastName !== n) {
+        ag._lastDir = isDir;
+        ag._lastName = n;
+        ag.nmEl.textContent = '';
+        if (isDir) {
+          const dirBadge = document.createElement('span');
+          dirBadge.style.cssText = 'display:inline-flex;align-items:center;color:#f59e0b;flex:none';
+          dirBadge.innerHTML = o3dIcon('star', 14);
+          ag.nmEl.appendChild(dirBadge);
+        }
+        ag.nmEl.appendChild(document.createTextNode(n));
+      }
       ag.stEl.textContent = ' · ' + ag.statusLabel;
     });
 
@@ -953,22 +1015,34 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
 
   // Dynamic Floating Joystick (left half of screen) & Proximity Prompt UI
   const stageParent = container.parentElement || container;
+  const hudFont = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif";
   const joyZone = document.createElement('div');
   joyZone.style.cssText = 'position:absolute;left:0;top:52px;width:48%;bottom:0;z-index:8;display:none;touch-action:none;user-select:none';
   const joyCue = document.createElement('div');
-  joyCue.style.cssText = 'position:absolute;left:16px;bottom:16px;font-size:11px;color:rgba(233,213,255,.7);background:rgba(15,10,32,.55);border:1px dashed rgba(167,139,250,.4);padding:4px 9px;border-radius:99px;pointer-events:none;transition:opacity .2s';
-  joyCue.textContent = 'Chạm & kéo vùng trái để đi';
+  joyCue.style.cssText = `position:absolute;left:16px;bottom:16px;display:inline-flex;align-items:center;gap:6px;font-family:${hudFont};font-size:11.5px;font-weight:500;color:#f1f5f9;background:rgba(16,19,27,0.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.2);padding:5px 11px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,0.32);pointer-events:none;transition:${prefersReducedMotion ? 'none' : `opacity 220ms ${O3D_EASE},transform 220ms ${O3D_EASE}`}`;
+  joyCue.innerHTML = `<span style="display:inline-flex;color:#22d3ee">${o3dIcon('move', 14)}</span><span>Chạm &amp; kéo vùng trái để đi</span>`;
   joyZone.appendChild(joyCue);
   const joyWrap = document.createElement('div');
-  joyWrap.style.cssText = 'position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:rgba(15,10,32,.52);border:1.5px solid rgba(167,139,250,.58);pointer-events:none;display:none;backdrop-filter:blur(4px);box-shadow:0 6px 20px rgba(0,0,0,.35)';
+  joyWrap.style.cssText = `position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;background:rgba(16,19,27,0.84);border:1px solid rgba(148,163,184,0.2);box-shadow:0 8px 24px rgba(0,0,0,0.32),inset 0 0 0 1px rgba(124,92,255,0.26);pointer-events:none;display:none;opacity:0;transform:scale(0.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:${prefersReducedMotion ? 'none' : `opacity 150ms ${O3D_EASE},transform 150ms ${O3D_EASE}`}`;
   const joyKnob = document.createElement('div');
-  joyKnob.style.cssText = 'position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#38bdf8);box-shadow:0 4px 12px rgba(0,0,0,.45);pointer-events:none';
+  joyKnob.style.cssText = `position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#22d3ee);border:1px solid rgba(241,245,249,0.28);box-shadow:0 6px 18px rgba(124,92,255,0.38),0 2px 8px rgba(0,0,0,0.4);pointer-events:none;transition:${prefersReducedMotion ? 'none' : `transform 150ms ${O3D_EASE}`}`;
   joyWrap.appendChild(joyKnob);
   joyZone.appendChild(joyWrap);
   stageParent.appendChild(joyZone);
 
-  const playHint = document.createElement('div');
-  playHint.style.cssText = 'position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:11;display:none;background:rgba(15,10,32,.88);border:1px solid rgba(124,92,255,.55);color:#e9d5ff;font-size:11.5px;padding:5px 11px;border-radius:99px;pointer-events:auto;cursor:pointer;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+  const playHint = document.createElement('button');
+  playHint.type = 'button';
+  playHint.style.cssText = `position:absolute;left:50%;bottom:14px;transform:translate(-50%,6px);opacity:0;z-index:11;display:none;align-items:center;gap:7px;background:rgba(16,19,27,0.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.2);color:#f1f5f9;font-family:${hudFont};font-size:12px;font-weight:500;padding:6px 13px;border-radius:999px;pointer-events:auto;cursor:pointer;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.32),0 0 0 1px rgba(124,92,255,0.22);transition:${prefersReducedMotion ? 'none' : `opacity 220ms ${O3D_EASE},transform 220ms ${O3D_EASE},border-color 150ms ${O3D_EASE},background-color 150ms ${O3D_EASE}`}`;
+  playHint.innerHTML = `<span style="display:inline-flex;color:#7c5cff">${o3dIcon('msg', 14)}</span><kbd style="font-family:inherit;font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:5px;background:rgba(124,92,255,0.18);border:1px solid rgba(124,92,255,0.4);color:#f1f5f9">E</kbd><span class="o3d-ph-txt"></span>`;
+  const playHintTxt = playHint.querySelector('.o3d-ph-txt');
+  playHint.addEventListener('pointerenter', () => {
+    playHint.style.borderColor = 'rgba(124,92,255,0.58)';
+    playHint.style.backgroundColor = 'rgba(22,26,37,0.92)';
+  });
+  playHint.addEventListener('pointerleave', () => {
+    playHint.style.borderColor = 'rgba(148,163,184,0.2)';
+    playHint.style.backgroundColor = 'rgba(16,19,27,0.84)';
+  });
   playHint.onclick = () => { if (nearAgentName && callbacks.onInteractAgent) callbacks.onInteractAgent(nearAgentName); };
   stageParent.appendChild(playHint);
 
@@ -994,7 +1068,17 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
     joyWrap.style.left = (joyOriginX - zr.left) + 'px';
     joyWrap.style.top = (joyOriginY - zr.top) + 'px';
     joyWrap.style.display = 'block';
+    if (prefersReducedMotion) {
+      joyWrap.style.opacity = '1'; joyWrap.style.transform = 'scale(1)';
+    } else {
+      joyWrap.style.opacity = '0'; joyWrap.style.transform = 'scale(0.92)';
+      requestAnimationFrame(() => {
+        if (joyActive) { joyWrap.style.opacity = '1'; joyWrap.style.transform = 'scale(1)'; }
+      });
+    }
     joyCue.style.opacity = '0';
+    joyCue.style.transform = 'translateY(4px)';
+    joyKnob.style.transition = 'none';
     joyKnob.style.transform = 'translate(0,0)';
     joyZone.setPointerCapture(e.pointerId);
   });
@@ -1004,7 +1088,10 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
   const endJoy = e => {
     if (!joyActive || (e.pointerId != null && e.pointerId !== joyPid)) return;
     joyActive = false; joyPid = null; joyVec.x = 0; joyVec.z = 0;
+    joyKnob.style.transition = prefersReducedMotion ? 'none' : `transform 150ms ${O3D_EASE}`;
     joyKnob.style.transform = 'translate(0,0)';
+    joyWrap.style.opacity = '0';
+    joyWrap.style.transform = 'scale(0.92)';
     joyWrap.style.display = 'none';
   };
   joyZone.addEventListener('pointerup', endJoy);
@@ -1109,7 +1196,8 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
 
     const labelEl = document.createElement('div');
     labelEl.className = 'o3d-lbl';
-    labelEl.innerHTML = `<div class="o3d-tag" style="border-color:${isMe ? 'rgba(52,211,153,.75)' : 'rgba(56,189,248,.65)'};background:rgba(10,18,34,.9)"><span class="o3d-dot" style="background:${isMe ? '#10b981' : '#38bdf8'}"></span><b>${name.replace(/[<>&]/g, '')}${isMe ? ' (Bạn)' : ''}</b><span class="o3d-vst" style="color:#4ade80;display:none"> · Call</span></div>`;
+    labelEl.innerHTML = `<div class="o3d-tag" style="border-color:${isMe ? 'rgba(16,185,129,0.5)' : 'rgba(34,211,238,0.45)'};background:rgba(16,19,27,0.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f1f5f9"><span class="o3d-dot" style="background:${isMe ? '#10b981' : '#22d3ee'}"></span><b class="o3d-nm"></b><span class="o3d-vst" style="color:#10b981;display:none"> · Call</span></div>`;
+    labelEl.querySelector('.o3d-nm').textContent = `${name}${isMe ? ' (Bạn)' : ''}`;
     labelsLayer.appendChild(labelEl);
     scene.add(root);
     return {
@@ -1131,7 +1219,8 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
     if (next === playMode) return;
     playMode = next;
     keysDown.clear(); joyVec.x = 0; joyVec.z = 0; joyKnob.style.transform = 'translate(0,0)';
-    joyZone.style.display = playMode ? 'block' : 'none'; joyWrap.style.display = 'none'; joyCue.style.opacity = '1';
+    joyZone.style.display = playMode ? 'block' : 'none'; joyWrap.style.display = 'none'; joyWrap.style.opacity = '0';
+    joyCue.style.opacity = '1'; joyCue.style.transform = 'translateY(0)';
     if (playMode) {
       if (editMode) setEditMode(false);
       if (!myPlayer) {
@@ -1144,7 +1233,7 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
       controls.update();
       if (callbacks.onPlayerMove) callbacks.onPlayerMove({ x: myPlayer.root.position.x, z: myPlayer.root.position.z, yaw: myPlayer.root.rotation.y, walking: false, playing: true });
     } else {
-      playHint.style.display = 'none'; nearAgentName = '';
+      playHint.style.opacity = '0'; playHint.style.transform = 'translate(-50%,6px)'; playHint.style.display = 'none'; nearAgentName = '';
       if (myPlayer) { destroyPlayer(myPlayer); myPlayer = null; }
       if (callbacks.onPlayerMove) callbacks.onPlayerMove({ playing: false });
     }
@@ -1382,9 +1471,24 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
       if (bestAg !== nearAgentName) {
         nearAgentName = bestAg;
         if (nearAgentName) {
-          playHint.textContent = `[E] Nhắn nhanh @${nearAgentName}`;
-          playHint.style.display = 'block';
+          playHintTxt.textContent = `Nhắn nhanh @${nearAgentName}`;
+          playHint.style.display = 'inline-flex';
+          if (prefersReducedMotion) {
+            playHint.style.opacity = '1';
+            playHint.style.transform = 'translate(-50%,0)';
+          } else {
+            playHint.style.opacity = '0';
+            playHint.style.transform = 'translate(-50%,6px)';
+            requestAnimationFrame(() => {
+              if (nearAgentName) {
+                playHint.style.opacity = '1';
+                playHint.style.transform = 'translate(-50%,0)';
+              }
+            });
+          }
         } else {
+          playHint.style.opacity = '0';
+          playHint.style.transform = 'translate(-50%,6px)';
           playHint.style.display = 'none';
         }
       }
@@ -1416,7 +1520,7 @@ export function createOffice3D(container, labelsLayer, callbacks = {}) {
       const inCall = !!vs, spk = !!(vs && vs.speaking && !vs.muted);
       p.vstEl.style.display = inCall ? 'inline' : 'none';
       p.vstEl.textContent = spk ? ' · Đang nói' : (vs && vs.muted ? ' · Tắt mic' : ' · Call');
-      p.vstEl.style.color = spk ? '#4ade80' : (vs && vs.muted ? '#f87171' : '#93c5fd');
+      p.vstEl.style.color = spk ? '#10b981' : (vs && vs.muted ? '#ef4444' : '#22d3ee');
       p.speakHalo.visible = spk;
       if (spk) { const scH = 1 + Math.sin(now * 0.014) * 0.18; p.speakHalo.scale.set(scH, scH, 1); }
     }
