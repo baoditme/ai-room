@@ -265,14 +265,16 @@ main{flex:1;min-height:0;overflow:auto;padding:12px 14px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* ---- Luồng suy nghĩ (giống mẫu) & Kênh việc ---- */
-.think-box{margin:0 0 8px;border-radius:10px;background:rgba(8,13,24,.55);border:1px solid #1d2b45;padding:6px 10px}
-.think-hd{display:flex;align-items:center;gap:7px;background:none;border:0;padding:2px 0;width:100%;text-align:left;cursor:pointer;color:#cbd5e1;font-size:12.5px;font-weight:600}
-.think-hd:hover{color:#fff}
-.think-hd .chev{margin-left:4px;font-size:13px;color:var(--mut);transition:transform .16s;display:inline-block}
+.think-box{margin:0 0 8px;border-radius:10px;background:#080e1a;border:1px solid #223352;overflow:hidden}
+.think-hd{display:flex;align-items:center;justify-content:space-between;gap:7px;background:#0e1729;border:0;padding:6px 10px;width:100%;text-align:left;cursor:pointer;color:#cbd5e1;font-size:12px;font-weight:600}
+.think-hd:hover{color:#fff;background:#132038}
+.think-hd .th-l{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.think-hd .chev{font-size:13px;color:var(--mut);transition:transform .16s;display:inline-block}
+.think-box.open .think-hd{border-bottom:1px solid #1b2a47}
 .think-box.open .think-hd .chev{transform:rotate(90deg)}
-.think-body{display:none;margin:6px 0 2px 6px;padding-left:12px;border-left:1.5px solid #2b3b59;flex-direction:column;gap:6px}
+.think-body{display:none;max-height:180px;overflow-y:auto;overscroll-behavior:contain;padding:8px 11px;flex-direction:column;gap:5px;scrollbar-width:thin;scrollbar-color:#2b3d63 transparent}
 .think-box.open .think-body{display:flex}
-.th-step{font-size:12.5px;line-height:1.45;color:#d6e0f5;white-space:pre-wrap;overflow-wrap:anywhere;animation:fade .18s both}
+.th-step{font-size:12px;line-height:1.48;color:#cbd5e1;white-space:pre-wrap;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .th-step.dim{color:#7c8da8}
 .th-dots{display:inline-flex;gap:2px;align-items:center}.th-dots i{width:3.5px;height:3.5px;border-radius:50%;background:#cbd5e1;animation:dot 1.2s infinite}.th-dots i:nth-child(2){animation-delay:.18s}.th-dots i:nth-child(3){animation-delay:.36s}
 .chan-btn{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:#0b1426;border:1px solid var(--line);cursor:pointer;font-size:13px;font-weight:600;transition:.14s;width:100%;text-align:left;margin-bottom:6px}
@@ -1792,10 +1794,13 @@ function renderAttachments(arr){
 }
 
 /* ---- Danh sách tin nhắn & Streaming ---- */
+function renderThinkStepsHTML(steps,live=false){
+  return (steps||[]).map((s,idx)=>`<div class="th-step ${live&&idx<steps.length-1?'dim':''}">${esc(s)}</div>`).join('');
+}
 function renderThinkHTML(steps,live=false){
   if(!steps||!steps.length)return'';
   const hd=live?'<span class="th-dots"><i></i><i></i><i></i></span><span>Đang suy nghĩ…</span>':`<span>${ico('sparkle',13)} Đã suy nghĩ (${steps.length} bước)</span>`;
-  return`<div class="think-box ${live?'open':''}"><button class="think-hd" type="button" data-act="toggleThink">${hd}<span class="chev">›</span></button><div class="think-body">${steps.map((s,idx)=>`<div class="th-step ${live&&idx<steps.length-1?'dim':''}">${esc(s)}</div>`).join('')}</div></div>`;
+  return`<div class="think-box ${live?'open':''}"><button class="think-hd" type="button" data-act="toggleThink"><span class="th-l">${hd}</span><span class="chev">›</span></button><div class="think-body">${renderThinkStepsHTML(steps,live)}</div></div>`;
 }
 function drawChanBar(){
   const bar=$('chanBar'),gb=$('genChanBtn');
@@ -1875,7 +1880,18 @@ function renderLiveStreamEl(sid,from,text,steps,ts){
     el=streamEls[sid]=wrap;
   }
   const sk=steps.length+'|'+(steps.length?steps[steps.length-1]:'');
-  if(el._sk!==sk){el.querySelector('.tb-slot').innerHTML=renderThinkHTML(steps,true);el._sk=sk}
+  if(el._sk!==sk){
+    const slot=el.querySelector('.tb-slot');
+    let tb=slot.querySelector('.think-box');
+    if(!steps.length){if(tb)slot.innerHTML='';}
+    else if(!tb){slot.innerHTML=renderThinkHTML(steps,true);tb=slot.querySelector('.think-body');if(tb)tb.scrollTop=tb.scrollHeight;}
+    else{
+      const bd=tb.querySelector('.think-body');
+      const atBot=!bd||(bd.scrollHeight-bd.scrollTop-bd.clientHeight<28);
+      if(bd){bd.innerHTML=renderThinkStepsHTML(steps,true);if(atBot)bd.scrollTop=bd.scrollHeight;}
+    }
+    el._sk=sk;
+  }
   if(el._tx!==text){
     const sb=el.querySelector('.sb');
     // phần đã xong (trước dòng trống cuối, không nằm giữa khối code) chỉ dựng 1 lần, chỉ vẽ lại phần đuôi
