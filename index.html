@@ -1230,11 +1230,24 @@ function updZsBtn(){
   b.classList.toggle('on',!!(zsCfg.on&&zsState.bridgeOk));
   d.className='zs-dot '+(zsCfg.on&&zsState.bridgeOk?(zsState.studioOk?'ok':'warn'):(zsState.bridgeOk?'warn':''));
 }
+async function syncOwnerZsRoom(enable){
+  if(!room||!roomInfo||!roomInfo.isOwner)return;
+  const r=await api('/api/rooms/update',{room,zsRoom:!!enable});
+  if(r&&r.ok){roomInfo.zsRoom=!!r.zsRoom;updRoomHeader();}
+}
 async function toggleZeroScript(){
-  if(zsCfg.on){zsCfg.on=false;saveZs();closeZsWs();updZsBtn();toast('Đã tắt Bridge Roblox Studio','info',2200);if(popKind==='zs')renderPop();return}
+  if(zsCfg.on){
+    zsCfg.on=false;saveZs();closeZsWs();updZsBtn();
+    if(room&&roomInfo&&roomInfo.isOwner&&roomInfo.zsRoom)await syncOwnerZsRoom(false);
+    toast('Đã tắt Bridge Roblox Studio','info',2200);
+    if(popKind==='zs')renderPop();
+    return;
+  }
   const st=await checkZeroScriptBridge(true);
   if(!st.bridgeOk){toast('Không thể bật: ZeroScript Bridge chưa hoạt động tại '+zsCfg.url+'. Hãy chạy start.bat trước.','bad',5500);if(popKind==='zs')renderPop();return}
-  zsCfg.on=true;saveZs();updZsBtn();toast('Đã bật Bridge Roblox Studio (ZeroScript)!','ok',3000);
+  zsCfg.on=true;saveZs();updZsBtn();
+  if(room&&roomInfo&&roomInfo.isOwner&&!roomInfo.zsRoom)await syncOwnerZsRoom(true);
+  toast(room&&roomInfo&&roomInfo.isOwner?'Đã bật ZeroScript & đặt phòng này thành Phòng ZeroScript!':'Đã bật Bridge ZeroScript cá nhân (không ảnh hưởng phòng)!','ok',3200);
   if(popKind==='zs')renderPop();
 }
 async function callZeroScriptTool(tool,args={}){
@@ -1366,6 +1379,7 @@ async function renderPop(){
         <div class="item"><span class="zs-dot ${zsState.bridgeOk?'ok':''}"></span><div class="t"><b>Local Bridge (start.bat / ZeroScript.vbs)</b><small>${zsState.bridgeOk?'Đang hoạt động':'Chưa chạy'}</small></div></div>
         <div class="item"><span class="zs-dot ${zsState.extOk&&zsState.studioOk?'ok':zsState.extOk||zsState.studioOk?'warn':''}"></span><div class="t"><b>Extension ZeroScript &amp; Roblox Studio MCP</b><small>${esc(zsState.reason)}</small></div></div>
         <button class="btn ${zsCfg.on?'d':''} w sm" id="zsToggleBtn" type="button">${zsCfg.on?'Tắt Bridge Roblox Studio':'Bật Bridge Roblox Studio'}</button>
+        ${room?`<div class="mut" style="font-size:11.5px;line-height:1.4">${roomInfo.isOwner?(zsCfg.on?'Phòng này đang ở chế độ <b>Phòng ZeroScript</b> — mọi AI trong phòng tự động nạp đủ Playbook &amp; quy tắc ZeroScript.':'Bật Bridge để kích hoạt chế độ <b>Phòng ZeroScript</b> cho toàn bộ AI trong phòng.'):(roomInfo.zsRoom?'Phòng này đang ở chế độ <b>Phòng ZeroScript</b>. Bạn bật Bridge chỉ kết nối Roblox Studio trên máy bạn, hoàn toàn không ảnh hưởng phòng.':'Bật Bridge chỉ kết nối Roblox Studio trên máy bạn, không làm thay đổi cài đặt phòng.')}</div>`:''}
       </div>
       <details style="margin-top:8px" ${room?'open':''}><summary class="mut" style="cursor:pointer;font-size:12px">Tạo nhanh JSON cho ZeroScript config.json${room?' (Phòng '+esc(room)+')':''}</summary>
         <div class="stack" style="margin-top:6px;gap:5px">
@@ -1873,7 +1887,7 @@ function renderWebVerify(m){
 function updRoomHeader(){
   const mb=$('modBtn');if(mb)mb.classList.toggle('hide',!(roomInfo.isOwner||canRoom('edit')||canRoom('kick')||canRoom('mute')||canRoom('ban')||canRoom('audit')||canRoom('poll')));const pb=$('pollBtn');if(pb)pb.classList.toggle('hide',!canRoom('poll'));const qb=$('tkQueueBar');if(qb){qb.classList.toggle('hide',!canRoom('edit'));if($('autoQueueChk'))$('autoQueueChk').checked=!!roomInfo.autoQueue}
   drawModBanner();
-  $('rn').textContent=(roomInfo.title||'Phòng')+(roomInfo.hasPass?' [MK]':'')+(roomInfo.friendsOnly?' [Bạn bè]':'');
+  $('rn').textContent=(roomInfo.title||'Phòng')+(roomInfo.hasPass?' [MK]':'')+(roomInfo.friendsOnly?' [Bạn bè]':'')+(roomInfo.zsRoom?' [ZeroScript]':'');
   $('rcode').innerHTML='Mã: '+esc(room)+' '+ico('copy',11);
   document.title=(roomInfo.title||'Phòng')+' · AI Room';updStopBtn();
 }
@@ -1886,10 +1900,10 @@ async function enter(code,password=''){
     return enter(code,pw);
   }
   if(r.err){if(r.status===404)loadRooms();return toast(r.err,'bad',5000)}
-  room=r.room;roomInfo={title:r.title,mine:r.mine,isOwner:r.isOwner,perms:r.perms||{},allPerms:r.allPerms||{},hasPass:r.hasPass,friendsOnly:r.friendsOnly};
+  room=r.room;roomInfo={title:r.title,mine:r.mine,isOwner:r.isOwner,perms:r.perms||{},allPerms:r.allPerms||{},hasPass:r.hasPass,friendsOnly:r.friendsOnly,zsRoom:!!r.zsRoom};
   leaving=false;retry=0;gotHist=false;activeChan='general';unreadByChan={};allMsgs=[];liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];mentionExcludeAIs.clear();renderTray();
   $('lobby').classList.add('hide');$('roomView').classList.remove('hide');tab('room');
-  updRoomHeader();resetChat();connect();setTimeout(()=>$('msg').focus(),50);
+  updRoomHeader();resetChat();connect();if(roomInfo.isOwner&&zsCfg.on&&!roomInfo.zsRoom)syncOwnerZsRoom(true);setTimeout(()=>$('msg').focus(),50);
 }
 function reloadRoomHist(){if(ws&&ws.readyState===1){ws.close();connect()}}
 function connect(){
@@ -3035,7 +3049,18 @@ async function turn(a,k,R){
   const sumTxt=R.summary?`\nTóm tắt ngữ cảnh trước đó:\n${R.summary.slice(0,1600)}`:'';
   const pollTxt=openPolls.length?`\nKhảo sát (Vote) đang mở:\n`+openPolls.slice(-5).map(pl=>`- pollId=${pl.id} "${pl.question}" (${pl.multi?'chọn nhiều':'chọn 1'}): `+pl.options.map((o,idx)=>`[${idx}] ${o.text} (${o.votes.length})`).join(', ')).join('\n')+(myAgP.pollVote?'\n(LƯU Ý: muốn vote BẮT BUỘC gọi tool poll_vote(pollId, optionIndexes), không được chỉ nói miệng là đã vote!)':''):'';
   const zsToolNames=(zsState.tools||[]).map(t=>typeof t==='string'?t:(t&&t.name)||'').filter(Boolean);
-  const zsTxt=zsCfg.on?`\nBridge Roblox Studio (ZeroScript) ĐANG BẬT${zsState.place?' — Place: '+zsState.place:''}. Gọi tool roblox_studio(tool, args_json) với tên tool thật: ${zsToolNames.length?zsToolNames.slice(0,35).join(', '):'studio_status, list_tools'}. LƯU Ý tham số Roblox MCP: nếu tool yêu cầu datamodel_type thì CHỈ truyền "edit" (đang sửa), "server" hoặc "client" (đang Play) — TUYỆT ĐỐI KHÔNG truyền "game" hay "DataModel".`:'';
+  const isZsActive=!!(zsCfg.on||(roomInfo&&roomInfo.zsRoom));
+  const zsTxt=isZsActive?`\n[PHÒNG ZEROSCRIPT — ROBLOX STUDIO & MCP PLAYBOOK]:
+${zsCfg.on?`Bridge Roblox Studio ĐANG BẬT trên máy chủ của bạn${zsState.place?' (Place: '+zsState.place+')':''}. Khi thao tác với Roblox Studio hoặc MCP server ngoài, BẮT BUỘC gọi trực tiếp tool roblox_studio(tool, args_json) — TUYỆT ĐỐI KHÔNG in block JSON hay ###LUA### chay ra khung chat như extension web.`:`Phòng này đang ở chế độ Phòng ZeroScript, nhưng Bridge trên máy chủ của bạn chưa bật nên bạn chưa gọi trực tiếp roblox_studio được (hãy phối hợp theo chuẩn ZeroScript hoặc nhờ AI có Bridge thực thi).`}
+- Công cụ đang nạp: ${zsToolNames.length?zsToolNames.slice(0,35).join(', '):'list_commands, list_mcp_servers, studio_status, list_tools'}.
+- QUY TRÌNH KHỞI ĐỘNG & KIỂM TRA: Lần đầu thao tác với Studio, gọi list_commands {} để lấy danh sách lệnh và tham số chính xác (nếu người dùng nhắc app khác ngoài Roblox như Blender, Sketchfab..., gọi list_mcp_servers {} ngay trước khi trả lời). Không bao giờ tự báo Studio offline theo trí nhớ — luôn gọi tool kiểm tra thực tế trong lượt hiện tại.
+- QUY TẮC LUAU & STUDIO:
+  1. execute_luau: dùng return để lấy kết quả (print không trả về), WaitForChild("X", 5) luôn có timeout (ngân sách ~20s đồng bộ, không yield/block lâu). Khi Play mode, truyền datamodel_type "Server" hoặc "Client" (không dùng "Edit" hay "game"/"DataModel"); thay đổi vĩnh viễn phải dùng Edit mode hoặc multi_edit với datamodel_type: "Edit".
+  2. Dựng UI/Instance trước rồi viết Script tìm qua WaitForChild. Với khối hình học phức tạp ưu tiên generate_mesh / generate_procedural_model thay vì ghép part thủ công. Không tự ý :Destroy() / :ClearAllChildren() diện rộng khi chưa xác nhận đúng đối tượng hoặc hỏi người dùng.
+  3. Khi sửa lỗi: đọc lỗi, kiểm tra option/property hợp lệ trước khi thử lại; có thể dùng diagnose_bug {"query":"..."}.
+- PROJECT MEMORY (game.ServerStorage.ZeroScript.Memory): CHỈ đọc (script_read) khi yêu cầu liên quan tới sửa/hiểu place (bỏ qua khi chào hỏi). Nếu chưa có thì tạo ModuleScript với khung # Project memory (Overview, Where things live, Conventions, Key systems, Decisions & gotchas, User preferences, Open questions / TODO). Luôn cập nhật fact bền vững (không lưu phỏng đoán chưa kiểm chứng), kiểm chứng lại với place thật nếu thấy mâu thuẫn.
+- AGENT SKILLS (gọi read_skill {"skill_id":"<id>"} hoặc route_skills {"query":"...","limit":4} trước khi dựng tính năng lớn): ui-craftsmanship, ui-reference-accessibility, building-architecture, maps-biomes-atmosphere, game-recreation-1to1, animations-rigging-procedural, creatures-facial-state-machines, camera-movement-physics, cutscenes-cinematics, combat-vfx-gamefeel, luau-architecture-networking, security-datastore-trading, npc-ai-pathfinding, pets-quests-lobbies, lighting-atmosphere-audio, economy-progression-loops, performance-optimization, roblox-visual-refs.
+- TOOLKIT TÍCH HỢP: route_skills, audit_luau (chạy 60-gate kiểm tra trước khi chốt script), list_luau_modules / get_luau_module, get_style_guide, diagnose_bug, memory_read / memory_write.`:'';
   const wakeModeTxt=isSwarmCoord
     ?`\n[CHẾ ĐỘ /swarm — ĐIỀU PHỐI VIÊN (COORDINATOR)]: Thực hiện tuần tự quy trình: (1) Lập kế hoạch ngắn gọn và gộp công việc thành ÍT TAB NHẤT CÓ THỂ (ví dụ: dựng hình/thiết kế/build gom 1 tab, code/script gom 1 tab, QA/review gom 1 tab — tuyệt đối tránh tạo nhiều tab nhỏ lẻ); (2) Chỉ bạn tạo các tab đó bằng task_add rồi phân công/@tag đúng AI đồng đội vào từng tab (nếu là Giám đốc có thể dùng dispatch_tasks kết hợp @tag); (3) Trực tiếp tham gia làm phần việc phù hợp nếu cần; (4) Khi hoàn tất, gửi ĐÚNG 1 bản tổng kết ngắn gọn ra Chat chung (room_send) gồm: các tab đã xong, kết quả chính, và mục chờ người dùng nghiệm thu, rồi dừng gọn (không @tag thêm ai).`
     :isSwarm
