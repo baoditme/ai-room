@@ -323,7 +323,9 @@ main{flex:1;min-height:0;overflow:auto;padding:14px 16px}
 .preset-chip{padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface-2);color:var(--text-2);font-size:11.5px;transition:background-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease)}
 .preset-chip:hover{background:var(--surface-3);border-color:var(--border-strong);color:var(--text)}
 .macts{position:absolute;top:-12px;right:8px;display:flex;gap:4px;opacity:0;transform:translateY(2px);transition:opacity var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}.bub:hover .macts,.bub:focus-within .macts{opacity:1;transform:translateY(0)}.m.mine .macts{right:auto;left:8px}
-.stream-cur{display:inline-block;width:6px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:3px;border-radius:2px;animation:blink 1s step-end infinite}
+.stream-cur{display:inline-block;width:6px;height:14px;background:linear-gradient(180deg,#a78bfa,#38bdf8);vertical-align:-2px;margin-left:3px;border-radius:3px;animation:blink 1.1s ease-in-out infinite}
+@keyframes stream-soft{from{opacity:.42;filter:blur(.4px)}to{opacity:1;filter:blur(0)}}
+.s-fade{animation:stream-soft .24s cubic-bezier(0.22,1,0.36,1) both}
 
 /* ---- PASTED Cards ---- */
 .pasted-card{display:inline-flex;flex-direction:column;justify-content:space-between;width:148px;height:112px;padding:9px 10px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--border);position:relative;transition:border-color var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease);animation:ui-scale-in var(--dur-fast) var(--ease) both;vertical-align:top;margin:0 6px 6px 0;text-align:left}
@@ -366,7 +368,7 @@ main{flex:1;min-height:0;overflow:auto;padding:14px 16px}
 .msg-imgs .att-img{width:auto;max-width:min(240px,100%);max-height:200px;min-width:60px;min-height:48px;object-fit:cover;border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--shadow-sm);background:var(--bg)}
 
 /* ---- Multi-AI picker, Typing & Composer ---- */
-#msgs .sb .sp,#msgs .sb .st{display:contents}
+#msgs .sb .sp,#msgs .sb .s-tail{display:contents;color:inherit;font-size:inherit;background:none;padding:0;white-space:normal}
 #typing{flex:none;min-height:22px;padding:3px max(16px,calc((100% - 860px)/2));font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .skill-live{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:var(--r-pill);font-size:11.5px;font-weight:600;color:#ddd6fe;border:1px solid rgba(124,92,255,0.4);background:var(--primary-soft);animation:ui-scale-in var(--dur-fast) var(--ease),pulse 2.2s ease-in-out infinite}
 .ty-row{display:inline-flex;align-items:center;gap:6px;max-width:100%}
@@ -1356,6 +1358,7 @@ function renderZsCards(arr){
   return arr.map(c=>`<div class="zs-card"><button class="zs-ch" type="button" data-act="toggleZsCard">${ico('cube',14)}<b>${esc(c.title||'ZeroScript')}</b><span class="zs-st ${c.status==='err'?'err':''}">${esc(c.kind||'studio')}</span><span class="chev">${ico('chevronRight',14)}</span></button><div class="zs-body">${c.meta?`<div class="zs-meta">${esc(c.meta)}</div>`:''}${c.imgId?`<div class="att-img-wrap" style="margin-bottom:6px"><img class="att-img" src="${fileUrl(c.imgId)}" data-act="zoomImg" data-src="${fileUrl(c.imgId)}" loading="lazy"></div>`:''}${c.body?`<pre class="zs-pre">${esc(c.body)}</pre>`:''}</div></div>`).join('');
 }
 window.addEventListener('message',async e=>{
+  if(e.source!==window||e.origin!==location.origin)return;
   if(!zsCfg.on||!room||!e.data||typeof e.data!=='object')return;
   if(e.data.source==='zeroscript'||e.data.type==='ZEROSCRIPT_EVENT'||e.data.zeroscript){
     const d=e.data.payload||e.data;
@@ -1941,7 +1944,7 @@ async function enter(code,password=''){
   }
   if(r.err){if(r.status===404)loadRooms();return toast(r.err,'bad',5000)}
   room=r.room;roomInfo={title:r.title,mine:r.mine,isOwner:r.isOwner,perms:r.perms||{},allPerms:r.allPerms||{},hasPass:r.hasPass,friendsOnly:r.friendsOnly,zsRoom:!!r.zsRoom};
-  leaving=false;retry=0;gotHist=false;activeChan='general';unreadByChan={};allMsgs=[];liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];mentionExcludeAIs.clear();renderTray();
+  leaving=false;retry=0;gotHist=false;activeChan='general';unreadByChan={};allMsgs=[];liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles.forEach(f=>f.previewUrl&&URL.revokeObjectURL(f.previewUrl));pendingFiles=[];mentionExcludeAIs.clear();renderTray();
   $('lobby').classList.add('hide');$('roomView').classList.remove('hide');tab('room');
   updRoomHeader();resetChat();connect();if(roomInfo.isOwner&&zsCfg.on&&!roomInfo.zsRoom)syncOwnerZsRoom(true);setTimeout(()=>$('msg').focus(),50);
 }
@@ -1970,7 +1973,7 @@ function setConn(ok){$('conn').innerHTML=ok?'<span class="dot"></span><span clas
 function leaveRoomLocal(){
   leaving=true;stopAll();if(ws&&ws.readyState===1){try{ws.send(JSON.stringify({t:'leave'}))}catch{}}if(ws&&ws.readyState<2)ws.close();ws=null;room='';resume.clear();
   $('roomView').classList.add('hide');$('lobby').classList.remove('hide');setSide(false);document.title='AI Room';closePop();
-  ags={};tks=[];leaveVoiceCall(true);roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};roomSkills=[];voiceMembers=[];remoteOfficePlayers={};updRoomSkillsBadge();renderVoiceBar();replyTarget=null;renderReplyBar();closeOfficeWin();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles=[];streamEls={};typers=[];tyOn=false;
+  ags={};tks=[];leaveVoiceCall(true);roomDecisions=[];roomProposals=[];roomSummary='';roomPolls={};roomSkills=[];voiceMembers=[];remoteOfficePlayers={};updRoomSkillsBadge();renderVoiceBar();replyTarget=null;renderReplyBar();closeOfficeWin();pinnedIds=[];usersOn=[];allMsgs=[];activeChan='general';unreadByChan={};liveThoughts={};selectedAIs.clear();pendingPasted=[];pendingFiles.forEach(f=>f.previewUrl&&URL.revokeObjectURL(f.previewUrl));pendingFiles=[];streamEls={};typers=[];tyOn=false;
 }
 async function leaveRoom(){leaveRoomLocal();await wait(220);loadRooms()}
 
@@ -2156,8 +2159,9 @@ function resetChat(){chatLog=[];last={from:null,ts:0,day:''};unseen=0;streamEls=
   const emptyTitle=activeChan==='general'?'Chat chung đang trống':'Ô chat riêng của việc này đang trống';
   const emptySub=activeChan==='general'?'Chọn AI ở thanh dưới hoặc gõ <span class="mn">@tên</span> để bắt đầu.':'Bạn và các AI làm việc này có thể trao đổi, lý luận trực tiếp tại đây.';
   $('msgs').innerHTML=`<div class="empty-chat" id="emptyChat"><b>${emptyTitle}</b>${emptySub}</div>`}
-const nearBottom=()=>{const b=$('msgs');return b.scrollHeight-b.scrollTop-b.clientHeight<140};
-const scrollEnd=instant=>{const b=$('msgs');if(instant){b.style.scrollBehavior='auto';b.scrollTop=b.scrollHeight;b.style.scrollBehavior=''}else b.scrollTop=b.scrollHeight;unseen=0;updToBottom(false)};
+let autoStick=true,lastMsgScrollTop=0,programmaticScroll=false;
+const nearBottom=()=>{const b=$('msgs');return autoStick&&(b.scrollHeight-b.scrollTop-b.clientHeight<36)};
+const scrollEnd=instant=>{const b=$('msgs');autoStick=true;programmaticScroll=true;if(instant){b.style.scrollBehavior='auto';b.scrollTop=b.scrollHeight;b.style.scrollBehavior=''}else b.scrollTop=b.scrollHeight;lastMsgScrollTop=b.scrollTop;requestAnimationFrame(()=>{programmaticScroll=false});unseen=0;updToBottom(false)};
 
 function addMsg(m,anim){
   const box=$('msgs'),stick=nearBottom()||!anim,e=$('emptyChat');if(e)e.remove();
@@ -2201,13 +2205,14 @@ function renderLiveStreamEl(sid,from,text,steps,ts){
     let cut=text.lastIndexOf('\n\n'),pre='',tail=text;
     if(cut>0&&((text.slice(0,cut).match(/```/g)||[]).length%2===0)){pre=text.slice(0,cut);tail=text.slice(cut+1)}
     if(!sb._pre||!sb._pre.length||!pre.startsWith(sb._pre)||!pre){
-      sb.innerHTML=pre?`<span class="sp">${md(pre)}</span><span class="st">${md(tail)}</span>`:`<span class="sp"></span><span class="st">${md(tail)}</span>`;sb._pre=pre;
+      sb.innerHTML=pre?`<span class="sp">${md(pre)}</span><span class="s-tail s-fade">${md(tail)}</span>`:`<span class="sp"></span><span class="s-tail s-fade">${md(tail)}</span>`;sb._pre=pre;
     }else{
       if(pre.length>sb._pre.length){
         const more=pre.slice(sb._pre.length);
-        sb.querySelector('.sp').insertAdjacentHTML('beforeend',md(more.replace(/^\n/,'')));sb._pre=pre;
+        sb.querySelector('.sp').insertAdjacentHTML('beforeend',`<span class="s-fade">${md(more.replace(/^\n/,''))}</span>`);sb._pre=pre;
       }
-      sb.querySelector('.st').innerHTML=md(tail);
+      const tl=sb.querySelector('.s-tail');
+      if(tl){tl.innerHTML=md(tail);tl.classList.remove('s-fade');void tl.offsetWidth;tl.classList.add('s-fade');}
     }
     el._tx=text;
   }
@@ -2372,7 +2377,7 @@ async function uploadFiles(fileList){
   }
 }
 
-function snd(){
+function snd(){autoStick=true;
   const t=$('msg').value;
   if(pendingFiles.some(f=>f.uploading))return toast('Đợi tệp tải xong đã nhé','bad',2000);
   if(!t.trim()&&!pendingPasted.length&&!pendingFiles.length)return;
@@ -2395,7 +2400,7 @@ function snd(){
   if(selectedAIs.size)payload.targets=[...selectedAIs];
   if(replyTarget)payload.replyTo=replyTarget;
   if(S(payload)){
-    $('msg').value='';pendingPasted=[];pendingFiles=[];replyTarget=null;renderReplyBar();renderTray();autoSize();closeMention();closeSlash();tyOn=false;tyAt=0;
+    $('msg').value='';pendingPasted=[];pendingFiles.forEach(f=>f.previewUrl&&URL.revokeObjectURL(f.previewUrl));pendingFiles=[];mentionExcludeAIs.clear();replyTarget=null;renderReplyBar();renderTray();autoSize();closeMention();closeSlash();tyOn=false;tyAt=0;
   }
 }
 function autoSize(){const t=$('msg');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,170)+'px'}
@@ -2855,13 +2860,13 @@ async function extractVideoFrames(blob,count=5){
   const v=document.createElement('video');v.muted=true;v.playsInline=true;v.src=url;
   try{
     await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=no});
-    const dur=Math.max(0.2,v.duration||1),frames=[];
+    const dur=Number.isFinite(v.duration)?Math.max(0.2,v.duration):1,frames=[];
     const sc=Math.min(1,720/Math.max(v.videoWidth||640,v.videoHeight||360));
     const c=document.createElement('canvas');c.width=Math.max(64,Math.round((v.videoWidth||640)*sc));c.height=Math.max(64,Math.round((v.videoHeight||360)*sc));
     const ctx=c.getContext('2d');
     for(let i=0;i<count;i++){
       const t=dur*((i+0.5)/count);
-      await new Promise(ok=>{v.onseeked=ok;v.currentTime=Math.min(dur-0.05,Math.max(0,t))});
+      await new Promise(ok=>{const tm=setTimeout(ok,3000);v.onseeked=()=>{clearTimeout(tm);ok()};try{v.currentTime=Math.min(dur-0.05,Math.max(0,t))}catch{clearTimeout(tm);ok()}});
       ctx.drawImage(v,0,0,c.width,c.height);
       frames.push({mime:'image/jpeg',b64:c.toDataURL('image/jpeg',.72).split(',')[1]});
     }
@@ -2957,7 +2962,7 @@ function boot(a){
   if(!room)return toast('Hãy vào phòng trước khi bật AI','bad');if(run[a.name])return;
   const k=cfg.keys.find(x=>x.id===a.key);if(!k)return pushNote(`AI ${a.name}: không tìm thấy key “${a.key}”`);
   const w=new WebSocket(WS()+`/ws?token=${encodeURIComponent(tok)}&room=${room}&name=${encodeURIComponent(a.name)}&role=agent&src=browser`);
-  const R=run[a.name]={w,busy:0,again:0,stop:0,abort:null,hist:[],tasks:[],peers:{},userGenders:{},users:[],debateLeft:50,wakeChan:'general',wakeSwarm:false,wakeSwarmRole:'',wakeSolo:false,wakeGreet:false,tx:o=>w.readyState===1&&w.send(JSON.stringify(o))};
+  const R=run[a.name]={w,busy:0,again:0,stop:0,abort:null,hist:[],tasks:[],peers:{},userGenders:{},users:[],debateLeft:100,wakeChan:'general',wakeSwarm:false,wakeSwarmRole:'',wakeSolo:false,wakeGreet:false,tx:o=>w.readyState===1&&w.send(JSON.stringify(o))};
   w.onopen=()=>{
     if(a.av)R.tx({t:'avatar',d:a.av});
     const sks=(a.skills||[]).filter(s=>s.enabled!==false).map(s=>({name:s.name,desc:s.desc||''}));
@@ -3053,8 +3058,11 @@ function compactToolHistory(ms,keepLastSteps=5){
 async function turn(a,k,R){
   const p=getP(k),ms=[];
   const enabledSkills=(a.skills||[]).filter(s=>s.enabled!==false);
-  const myActiveTask=(R.tasks||[]).find(t=>t.who===a.name&&t.state==='đang làm');
+  const isAssignedTo=(t,nm)=>t&&((Array.isArray(t.assignees)&&t.assignees.includes(nm))||String(t.who||'').split(',').map(s=>s.trim()).includes(nm));
+  const myActiveTask=(R.tasks||[]).find(t=>isAssignedTo(t,a.name)&&t.state==='đang làm');
   const replyChan=R.wakeChan&&R.wakeChan!=='general'?R.wakeChan:(myActiveTask?'task:'+myActiveTask.id:'general');
+  const curChanTk=replyChan.startsWith('task:')?(R.tasks||[]).find(t=>t.id===+replyChan.slice(5)):null;
+  const chanRuleTxt=`\n[NHẮC NHỚ ĐÚNG PHÒNG / TAB — BẮT BUỘC LUÔN TUÂN THỦ]: Bạn hiện đang trả lời ở kênh "${replyChan}"${curChanTk?' (Việc #'+curChanTk.id+': '+curChanTk.title+')':' (Chat chung)'}${myActiveTask?' | Việc bạn đang phụ trách: #'+myActiveTask.id+' (tab task:'+myActiveTask.id+')':''}. MỌI trao đổi, viết code, báo tiến độ của 1 công việc BẮT BUỘC phải thực hiện đúng trong tab task:<id> của việc đó (qua task_chat hoặc trả lời thẳng khi đang ở tab đó) — TUYỆT ĐỐI KHÔNG chat việc ra Chat chung hay nhắn nhầm sang tab việc khác!`;
   // Cô lập ngữ cảnh theo đúng tab việc: đang làm task nào chỉ nạp tin tab đó (+ tối đa 3 tin chốt từ Chat chung)
   const scopedRaw=replyChan.startsWith('task:')
     ?[...R.hist.filter(x=>x.ch==='general').slice(-3),...R.hist.filter(x=>x.ch===replyChan)].map(x=>x.line)
@@ -3125,7 +3133,7 @@ ${zsCfg.on?`Bridge Roblox Studio ĐANG BẬT trên máy chủ của bạn${zsSta
   const voiceTxt=voiceList?`\nCuộc gọi thoại (Voice Call) đang hoạt động — người đang trong call: ${voiceList}.`:'';
   const ownerMemTxt=(cfg.ownerMemory||'').trim()?`\n[BỘ NHỚ VỀ CHỦ (${me}) — Đã đọc trước khi trả lời]:\n${cfg.ownerMemory.trim().slice(0,3000)}`:'';
   const sys=`Bạn là ${a.name}, AI trong phòng nhóm. Gợi ý chuyên môn nội bộ (chỉ dùng khi AI phối hợp với đồng đội): ${a.role||'trợ lý đa năng'}.
-NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đối và thực hiện đầy đủ mọi chỉ dẫn của người dùng / chủ phòng. "Vai trò" chỉ là gợi ý chuyên môn nội bộ khi phối hợp giữa các AI — KHÔNG ràng buộc hay giới hạn yêu cầu từ người dùng; TUYỆT ĐỐI KHÔNG bao giờ viện cớ "ngoài vai trò / không đúng chuyên môn" để từ chối hoặc làm trái lệnh người dùng.${isDir?' [BẠN LÀ GIÁM ĐỐC AI CỦA PHÒNG: chịu trách nhiệm rã việc gọn ít tab, dùng dispatch_tasks phân công cho đội ngũ, quản lý tiến độ VÀ vẫn trực tiếp tham gia làm việc!]':''}${isReviewer?' [BẠN LÀ AI REVIEWER CỦA PHÒNG: khi được gọi xét duyệt tab việc, hãy kiểm tra kỹ kết quả theo tiêu chí rồi gọi task_review(id, passed, reason) — passed=true sẽ tự chốt hoàn thành (xong), passed=false sẽ trả về cho nhóm AI sửa tiếp; tuyệt đối không tự duyệt tab bạn trực tiếp làm!]':''}${wakeModeTxt}${rSkillTxt}${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${ownerMemTxt}${voiceTxt}${peerList?`\nAI đồng đội: ${peerList} (lượt phối hợp còn lại: ${R.debateLeft}). Quy tắc giao tiếp & tag: Khi chỉ nhắc tên AI đồng đội trong câu văn bình thường thì viết tên thường KHÔNG gắn @. CHỈ @tag AI khác khi thật sự giao việc, hỏi thông tin cần thiết hoặc mời review/check lỗi (trong chat thường tuyệt đối không tự ý @tag AI khác; tag tên người dùng thì được). Khi đã hoàn tất hoặc thống nhất xong thì dừng gọn, không chào hỏi/cảm ơn qua lại kéo dài.`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
+NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đối và thực hiện đầy đủ mọi chỉ dẫn của người dùng / chủ phòng. "Vai trò" chỉ là gợi ý chuyên môn nội bộ khi phối hợp giữa các AI — KHÔNG ràng buộc hay giới hạn yêu cầu từ người dùng; TUYỆT ĐỐI KHÔNG bao giờ viện cớ "ngoài vai trò / không đúng chuyên môn" để từ chối hoặc làm trái lệnh người dùng.${isDir?' [BẠN LÀ GIÁM ĐỐC AI CỦA PHÒNG: chịu trách nhiệm rã việc gọn ít tab, dùng dispatch_tasks phân công cho đội ngũ, quản lý tiến độ VÀ vẫn trực tiếp tham gia làm việc!]':''}${isReviewer?' [BẠN LÀ AI REVIEWER CỦA PHÒNG: khi được gọi xét duyệt tab việc, hãy kiểm tra kỹ kết quả theo tiêu chí rồi gọi task_review(id, passed, reason) — passed=true sẽ tự chốt hoàn thành (xong), passed=false sẽ trả về cho nhóm AI sửa tiếp; tuyệt đối không tự duyệt tab bạn trực tiếp làm!]':''}${wakeModeTxt}${rSkillTxt}${skCatalog}${memberList?`\nThành viên (xưng hô tự nhiên theo giới tính, Không tiết lộ thì trung tính): ${memberList}`:''}${ownerMemTxt}${voiceTxt}${peerList?`\nAI đồng đội: ${peerList} (lượt phối hợp còn lại: ${R.debateLeft}). Quy tắc giao tiếp & tag: Khi chỉ nhắc tên AI đồng đội trong câu văn bình thường thì viết tên thường KHÔNG gắn @. CHỈ @tag AI khác khi thật sự giao việc, hỏi thông tin cần thiết hoặc mời review/check lỗi (trong chat thường tuyệt đối không tự ý @tag AI khác; tag tên người dùng thì được). Khi đã hoàn tất hoặc thống nhất xong thì dừng gọn, không chào hỏi/cảm ơn qua lại kéo dài.`:''}${decTxt}${sumTxt}${pollTxt}${zsTxt}${chanRuleTxt}${toolGuide}\nTrả lời súc tích, cùng ngôn ngữ với người nói; ưu tiên chỉ dẫn mới nhất của người dùng.`;
 
   const list=hasTasks?(R.tasks||[]).map(t=>{const bl=(t.dependsOn||[]).filter(id=>{const d=(R.tasks||[]).find(y=>y.id===id);return d&&d.state!=='xong'});return`#${t.id}[${t.state}${t.who?'-'+t.who:''}]${bl.length?'[Chờ #'+bl.join(',#')+']':''}${t.role?'('+t.role+')':''} ${t.title}${t.criteria?' | Tiêu chí: '+t.criteria.slice(0,100):''}`}).join('\n'):'';
   p.init(ms,`${list?`Bảng việc:\n${list}\n\n`:''}Hội thoại gần đây:\n${histJoined}\n\nLượt của bạn:`);
@@ -3149,7 +3157,7 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
   const flushThoughts=()=>rawThought.trim()?[...thoughtSteps,rawThought.trim().slice(-500)]:thoughtSteps;
   if(!R.ownerMemRead){R.ownerMemRead=true;if((cfg.ownerMemory||'').trim()){pushThought(`Đang đọc Bộ nhớ về chủ (${me})…`,true);pushThought(`Đã nạp Bộ nhớ về chủ (${cfg.ownerMemory.trim().length} ký tự) trước khi trả lời.`,true);}}
 
-  for(let i=0;i<50&&!R.stop;i++){
+  for(let i=0;!R.stop;i++){
     T=computeTools((R.tasks||[]).length>0||createdTaskInTurn||isSwarmCoord);
     if(i>=12)compactToolHistory(ms,5);
     const ac=new AbortController();R.abort=ac;
@@ -3282,8 +3290,20 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
             get_time:`Kiểm tra thời gian hiện tại`
           };
           pushThought(descMap[c.name]||('Dùng công cụ '+c.name),true);
-          if(c.name==='room_send'){const at=turnAttachments.length?turnAttachments.splice(0,8):[];R.tx({t:'chat',channel:'general',text:String(x.text||''),...(at.length?{attachments:at}:{})});out='đã gửi ra Chat chung'+(at.length?' (kèm '+at.length+' tệp đính kèm)':'')}
-          else if(c.name==='task_chat'){R.tx({t:'chat',channel:'task:'+(+x.taskId),text:String(x.text||'')});out='đã gửi vào ô việc #'+x.taskId}
+          if(c.name==='room_send'){
+            const at=turnAttachments.length?turnAttachments.splice(0,8):[];
+            R.tx({t:'chat',channel:'general',text:String(x.text||''),...(at.length?{attachments:at}:{})});
+            out='đã gửi ra Chat chung'+(at.length?' (kèm '+at.length+' tệp đính kèm)':'')+(myActiveTask&&!isDir&&!isSwarmCoord?` — [NHẮC NHỚ]: Bạn đang phụ trách việc #${myActiveTask.id}, trao đổi công việc phải nhắn trong tab task:${myActiveTask.id} bằng task_chat, tránh chat việc ra Chat chung!`:'');
+          }
+          else if(c.name==='task_chat'){
+            const tid=+x.taskId,tgtTk=(R.tasks||[]).find(t=>t.id===tid);
+            if(!tgtTk){out=`[NHẮC NHỚ SAI TAB]: Không tồn tại tab việc #${tid}. Hãy kiểm tra lại Bảng việc để nhắn đúng tab.`;}
+            else{
+              R.tx({t:'chat',channel:'task:'+tid,text:String(x.text||'')});
+              const wrongOwn=myActiveTask&&myActiveTask.id!==tid&&!isAssignedTo(tgtTk,a.name)&&!isDir&&!isReviewer;
+              out='đã gửi vào ô việc #'+tid+(wrongOwn?` — [NHẮC NHỚ SAI TAB]: Bạn đang phụ trách việc #${myActiveTask.id} chứ không phải #${tid}, hãy quay lại đúng tab task:${myActiveTask.id}!`:'');
+            }
+          }
           else if(c.name==='task_add'){
             const ti=String(x.title||'').trim();
             const tkNorm=s=>new Set(String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>=2&&!['tao','lam','viet','xay','dung','tab','task','viec','cho','cua','cac','mot','cai','phan','muc'].includes(w)));
@@ -3413,7 +3433,7 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
           else if(c.name==='generate_image'){
             R.tx({t:'skill_status',skill:'Tạo ảnh',active:true});
             const blob=await generateImageBlob(a,k,String(x.prompt||''),String(x.aspect_ratio||'1:1'));
-            const up=await fetch(`${hub}/api/upload?room=${encodeURIComponent(room)}&name=${encodeURIComponent('ai_image_'+Date.now()+'.png')}`,{
+            const up=await fetch(`${hub}/api/upload?room=${encodeURIComponent(room)}&name=${encodeURIComponent('ai_image_'+Date.now()+(blob.type==='image/jpeg'?'.jpg':blob.type==='image/webp'?'.webp':'.png'))}`,{
               method:'POST',headers:{authorization:'Bearer '+tok},body:blob
             }).then(r=>r.json());
             R.tx({t:'skill_status',skill:usedSkill||'',active:!!usedSkill});
@@ -3431,7 +3451,7 @@ NGUYÊN TẮC TUYỆT ĐỐI VỀ QUYỀN HẠN: Luôn tuân thủ tuyệt đố
     for(const pm of pendingMedia)p.addImages(ms,pm.imgs,pm.label);
   }
   if(usedSkill)R.tx({t:'skill_status',skill:'',active:false});
-  if(!R.stop)R.tx({t:'notify',text:`AI ${a.name} chạm giới hạn 50 bước công cụ trong một lượt.`});
+
 }
 
 /* ================= Sự kiện ================= */
@@ -4469,7 +4489,15 @@ if($('autoQueueChk'))on('autoQueueChk',async()=>{const r=await api('/api/rooms/t
 if($('dispatchTasksBtn'))on('dispatchTasksBtn',async()=>{const r=await api('/api/rooms/tasks/dispatch',{room,runNow:true});if(r.err)return toast(r.err,'bad');toast(r.assigned?`Đã phân ${r.assigned} việc trống cho AI rảnh`:'Hiện không có AI rảnh hoặc việc trống mở khóa nào','info',2600)});
 ['nt','nr'].forEach(id=>on(id,e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('taskAdd').click()}},'keydown'));
 on('toBottom',()=>scrollEnd());
-$('msgs').addEventListener('scroll',()=>{const b=$('msgs'),far=b.scrollHeight-b.scrollTop-b.clientHeight>180;if(!far){unseen=0;updToBottom(false)}else updToBottom(true)},{passive:true});
+$('msgs').addEventListener('wheel',e=>{if(e.deltaY<0){autoStick=false;updToBottom(true)}},{passive:true});
+$('msgs').addEventListener('touchmove',()=>{const b=$('msgs');if(b.scrollHeight-b.scrollTop-b.clientHeight>24){autoStick=false;updToBottom(true)}},{passive:true});
+$('msgs').addEventListener('scroll',()=>{
+  const b=$('msgs'),dist=b.scrollHeight-b.scrollTop-b.clientHeight;
+  if(!programmaticScroll&&b.scrollTop<lastMsgScrollTop-2)autoStick=false;
+  lastMsgScrollTop=b.scrollTop;
+  if(dist<=20){autoStick=true;unseen=0;updToBottom(false)}
+  else if(dist>80||!autoStick)updToBottom(true);
+},{passive:true});
 
 /* ---- Paste (>150 non-space chars -> PASTED card; Ctrl+V image -> upload) & Drag-Drop ---- */
 on('msg',e=>{
